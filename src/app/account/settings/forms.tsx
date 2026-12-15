@@ -32,7 +32,7 @@ export function ProfileForm({ profile, countries }: { profile: Profile; countrie
           ))}
         </select>
       </Field>
-      <Button type="submit" disabled={pending}>Save profile</Button>
+      <Button type="submit" busy={pending}>Save profile</Button>
     </form>
   );
 }
@@ -44,7 +44,7 @@ export function PasswordForm() {
       <Message state={state} />
       <Field label="Current password" name="password" type="password" autoComplete="current-password" error={state.errors?.password} />
       <Field label="New password" name="newPassword" type="password" autoComplete="new-password" hint="At least 10 characters." error={state.errors?.newPassword} />
-      <Button type="submit" disabled={pending}>Change password</Button>
+      <Button type="submit" busy={pending}>Change password</Button>
     </form>
   );
 }
@@ -52,9 +52,9 @@ export function PasswordForm() {
 export function SignOutOthers() {
   const [state, action, pending] = useActionState(signOutOthers, empty);
   return (
-    <form action={action} className={s.form}>
+    <form action={action} className={s.signOut}>
       <Message state={state} />
-      <Button type="submit" variant="ghost" disabled={pending}>Sign out everywhere else</Button>
+      <Button type="submit" busy={pending}>Sign out everywhere else</Button>
     </form>
   );
 }
@@ -65,7 +65,7 @@ export function EnableTwoFactor() {
     <form action={action} className={s.form} noValidate>
       <Message state={state} />
       <Field label="6-digit code from the app" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} error={state.errors?.code} />
-      <Button type="submit" variant="primary" disabled={pending}>Turn on</Button>
+      <Button type="submit" variant="primary" busy={pending}>Turn on</Button>
     </form>
   );
 }
@@ -79,7 +79,7 @@ export function DisableTwoFactor() {
         <Message state={state} />
         <Field label="Password" name="password" type="password" autoComplete="current-password" />
         <Field label="Code from the app" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} />
-        <Button type="submit" variant="danger" disabled={pending}>Turn off</Button>
+        <Button type="submit" variant="danger" busy={pending}>Turn off</Button>
       </form>
     </details>
   );

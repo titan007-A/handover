@@ -13,7 +13,7 @@ export function Ban({ id, banned }: { id: string; banned: boolean }) {
       {state.message && <Notice tone="err">{state.message}</Notice>}
       <input type="hidden" name="ban" value={banned ? "0" : "1"} />
       {!banned && <input name="reason" className={inputClass} placeholder="Reason" aria-label="Ban reason" maxLength={500} />}
-      <Button type="submit" size="small" variant={banned ? undefined : "danger"} disabled={pending}>
+      <Button type="submit" size="small" variant={banned ? undefined : "danger"} busy={pending}>
         {banned ? "Lift ban" : "Ban"}
       </Button>
     </form>

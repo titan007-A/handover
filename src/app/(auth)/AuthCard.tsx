@@ -5,7 +5,7 @@ export function AuthCard({ kicker, title, children, foot }: { kicker: string; ti
   return (
     <div className={`wrap ${s.page}`}>
       <div className={s.card}>
-        <div className={s.head}>
+        <div className={`jewel ${s.head}`} data-glow>
           <p className="kicker">{kicker}</p>
           <h1>{title}</h1>
         </div>

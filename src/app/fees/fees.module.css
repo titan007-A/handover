@@ -1,5 +1,7 @@
 .calc {
-  border: var(--b) solid var(--line);
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
   background: var(--white);
   box-shadow: var(--shadow);
 }
@@ -8,8 +10,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s3);
-  padding: var(--s4);
-  border-bottom: var(--b) solid var(--line);
+  padding: var(--s5);
+  border-bottom: 1px solid var(--hair);
 }
 
 .inputs label {
@@ -24,10 +26,11 @@
 }
 
 .out > div {
-  padding: var(--s4);
-  border-left: var(--b) solid var(--line);
+  padding: var(--s5);
+  border-left: 1px solid var(--hair);
   display: grid;
-  gap: 4px;
+  align-content: space-between;
+  gap: 6px;
 }
 
 .out > div:first-child {
@@ -35,13 +38,13 @@
 }
 
 .out dt {
-  font: 600 0.7rem var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.9rem;
   color: var(--ink-3);
 }
 
 .out dd {
   margin: 0;
-  font: 700 clamp(1.1rem, 4vw, 1.6rem)/1.1 var(--font-mono);
+  font: 600 clamp(1.35rem, 5vw, 2.3rem)/1.1 var(--font-display);
+  font-variation-settings: var(--sturdy);
+  color: var(--brand);
 }

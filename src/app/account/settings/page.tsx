@@ -39,7 +39,7 @@ export default async function SettingsPage() {
             countries={Object.entries(COUNTRIES)}
           />
         </Panel>
-        <div className={s.section}>
+        <div className={s.stack}>
           <Panel title="Password">
             <PasswordForm />
           </Panel>
@@ -70,7 +70,7 @@ export default async function SettingsPage() {
       </div>
 
       <Panel title="Signed-in devices">
-        <div className={s.rows}>
+        <div className={`${s.rows} ${s.flat}`}>
           {devices.map((d) => (
             <div key={d.id} className={s.row}>
               <div>

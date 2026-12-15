@@ -21,7 +21,7 @@ export function WithdrawForm({ max }: { max: string }) {
       </Field>
       <Field label="Account details" name="destination" error={state.errors?.destination} hint="Bank name, account number and SWIFT, or your UPI ID, or PayPal email. Stored encrypted." autoComplete="off" />
       <Field label="Your password" name="password" type="password" autoComplete="current-password" error={state.errors?.password} />
-      <Button type="submit" variant="primary" disabled={pending}>
+      <Button type="submit" variant="primary" busy={pending}>
         {pending ? "Sending…" : "Request payout"}
       </Button>
     </form>

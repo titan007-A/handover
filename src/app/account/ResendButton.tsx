@@ -19,7 +19,7 @@ export function ResendButton() {
           )}
         </Notice>
       ) : (
-        <Button type="submit" size="small" disabled={pending}>
+        <Button type="submit" size="small" busy={pending}>
           {pending ? "Sending…" : "Send the link again"}
         </Button>
       )}

@@ -65,7 +65,7 @@ export function SignUpForm() {
         </span>
       </label>
       {state.errors?.terms && <Notice tone="err">{state.errors.terms}</Notice>}
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Creating account…" : "Create account"}
       </Button>
     </form>
@@ -84,7 +84,7 @@ export function SignInForm({ next }: { next?: string }) {
       <Link href="/forgot" className="muted">
         Forgot your password?
       </Link>
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Signing in…" : "Sign in"}
       </Button>
     </form>
@@ -97,7 +97,7 @@ export function ForgotForm() {
     <form action={action} className={s.form} noValidate>
       <Message state={state} />
       <Field label="Email" name="email" type="email" autoComplete="email" required error={state.errors?.email} />
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Sending…" : "Send reset link"}
       </Button>
     </form>
@@ -120,7 +120,7 @@ export function ResetForm({ token }: { token: string }) {
         hint="At least 10 characters. You will be signed out everywhere else."
         error={state.errors?.password}
       />
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Saving…" : "Set new password"}
       </Button>
     </form>
@@ -142,7 +142,7 @@ export function ConfirmEmailForm({ token }: { token: string }) {
       <Message state={state} />
       <input type="hidden" name="token" value={token} />
       <p>Press the button to confirm this email address belongs to you.</p>
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Confirming…" : "Confirm my email"}
       </Button>
     </form>
@@ -156,7 +156,7 @@ export function CodeForm({ next }: { next: string }) {
       <Message state={state} />
       <input type="hidden" name="next" value={next} />
       <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus error={state.errors?.code} />
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Checking…" : "Continue"}
       </Button>
     </form>

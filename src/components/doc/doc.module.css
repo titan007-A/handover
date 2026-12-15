@@ -1,14 +1,16 @@
 .head {
-  border-bottom: var(--b) solid var(--line);
-  background: var(--white);
-  padding-block: var(--s6) var(--s6);
+  border-bottom: 1px solid var(--hair);
+  background:
+    radial-gradient(700px circle at 88% 0%, var(--wash), transparent 70%),
+    var(--white);
+  padding-block: var(--s8) var(--s7);
 }
 
 .head h1 {
   margin-top: var(--s3);
   font-size: clamp(2rem, 7vw, 3.6rem);
-  letter-spacing: -0.02em;
   max-width: 20ch;
+  animation: rise 0.7s var(--ease) backwards;
 }
 
 .intro {
@@ -17,13 +19,14 @@
   line-height: 1.6;
   color: var(--ink-2);
   max-width: 60ch;
+  animation: rise 0.7s 0.1s var(--ease) backwards;
 }
 
 .body {
   padding-block: var(--s6) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--s6);
+  gap: var(--s7);
 }
 
 .body > * {
@@ -32,7 +35,6 @@
 
 .body h2 {
   font-size: clamp(1.4rem, 4vw, 1.9rem);
-  letter-spacing: -0.01em;
   margin-bottom: var(--s3);
 }
 
@@ -60,28 +62,48 @@
 }
 
 .callout {
-  border: var(--b) solid var(--line);
-  border-left-width: 8px;
-  background: var(--white);
-  padding: var(--s4);
+  padding: var(--s5);
+  border-radius: var(--r-l);
+  background: var(--wash);
 }
 
 .faq {
-  border: var(--b) solid var(--line);
-  background: var(--white);
+  display: grid;
+  gap: 10px;
 }
 
 .faq details {
-  border-top: var(--b) solid var(--line);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  background: var(--white);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.3s var(--ease);
 }
 
-.faq details:first-child {
-  border-top: 0;
+.faq details:hover,
+.faq details[open] {
+  border-color: var(--edge);
+  box-shadow: var(--shadow);
+}
+
+.faq details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 0.4s var(--ease),
+    content-visibility 0.4s allow-discrete;
+}
+
+.faq details[open]::details-content {
+  height: auto;
 }
 
 .faq summary {
-  padding: var(--s4);
-  font-weight: 800;
+  align-items: center;
+  padding: 18px var(--s5);
+  font-weight: 600;
+  font-size: 1.05rem;
   cursor: pointer;
   list-style: none;
   display: flex;
@@ -95,28 +117,36 @@
 
 .faq summary::after {
   content: "+";
-  font: 700 1.2rem/1 var(--font-mono);
+  flex: none;
+  font: 300 1.6rem/1 var(--font-sans);
+  color: var(--gold);
+  transition: rotate 0.35s var(--ease);
 }
 
 .faq details[open] summary::after {
-  content: "−";
+  rotate: 45deg;
 }
 
 .faq details > div {
-  padding: 0 var(--s4) var(--s4);
+  padding: 0 var(--s5) var(--s5);
 }
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
   background: var(--white);
-  border: var(--b) solid var(--line);
+  box-shadow: var(--shadow);
+  font-variant-numeric: tabular-nums;
 }
 
 .table th,
 .table td {
   text-align: left;
-  padding: 10px var(--s3);
+  padding: 13px var(--s5);
   border-top: 1px solid var(--hair);
   vertical-align: top;
   line-height: 1.5;
@@ -124,15 +154,15 @@
 
 .table th {
   border-top: 0;
-  border-bottom: var(--b) solid var(--line);
-  background: var(--paper);
-  font: 600 0.72rem var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink-3);
 }
 
 .scroll {
   overflow-x: auto;
+  margin: -12px;
+  padding: 12px 12px 36px;
 }
 
 .missing {

@@ -21,14 +21,14 @@ export function Decide({ id, autoCheck }: { id: string; autoCheck: boolean | nul
         <label>
           <input type="checkbox" name="ownership" className={checkClass} /> I saw the code on the profile and the screenshots match the numbers
         </label>
-        <Button type="submit" variant="primary" disabled={approving}>Approve and publish</Button>
+        <Button type="submit" variant="primary" busy={approving}>Approve and publish</Button>
       </form>
       <form action={reject} className={s.decide}>
         <Field label="Or send back with a reason" name="reason" error={rejected.errors?.reason}>
           <textarea id={`f-reason-${id}`} name="reason" className={inputClass} rows={3} maxLength={1000} placeholder="e.g. The code is not in the bio yet." />
         </Field>
         {rejected.message && <Notice tone="err">{rejected.message}</Notice>}
-        <Button type="submit" variant="danger" disabled={rejecting}>Send back</Button>
+        <Button type="submit" variant="danger" busy={rejecting}>Send back</Button>
       </form>
     </div>
   );

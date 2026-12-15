@@ -13,18 +13,18 @@ export function OfferActions({ id, canAnswer, isBuyer }: { id: string; canAnswer
       {state.message && <Notice tone="err">{state.message}</Notice>}
       {canAnswer && (
         <>
-          <Button type="submit" name="do" value="accept" variant="primary" size="small" disabled={pending}>
+          <Button type="submit" name="do" value="accept" variant="primary" size="small" busy={pending}>
             Accept
           </Button>
           <span className={s.counter}>
             <input name="amount" className={inputClass} inputMode="decimal" placeholder="Counter, USD" aria-label="Counter amount in USD" />
-            <Button type="submit" name="do" value="counter" size="small" disabled={pending}>
+            <Button type="submit" name="do" value="counter" size="small" busy={pending}>
               Counter
             </Button>
           </span>
         </>
       )}
-      <Button type="submit" name="do" value={isBuyer ? "withdraw" : "decline"} variant="ghost" size="small" disabled={pending}>
+      <Button type="submit" name="do" value={isBuyer ? "withdraw" : "decline"} variant="ghost" size="small" busy={pending}>
         {isBuyer ? "Withdraw" : "Decline"}
       </Button>
     </form>

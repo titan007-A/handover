@@ -30,7 +30,7 @@ export function DecideDispute({ id, total }: { id: string; total: string }) {
       <Field label="Note to both sides" name="note" error={state.errors?.note}>
         <textarea id="f-note" name="note" className={inputClass} rows={4} maxLength={2000} />
       </Field>
-      <Button type="submit" variant="dark" disabled={pending}>Decide</Button>
+      <Button type="submit" variant="dark" busy={pending}>Decide</Button>
     </form>
   );
 }

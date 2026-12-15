@@ -1,25 +1,26 @@
 .card {
-  border: var(--b) solid var(--line);
-  background: var(--white);
   display: grid;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
+  background: var(--white);
+  box-shadow: var(--shadow);
 }
 
 .cardHead {
-  padding: var(--s4);
-  border-bottom: var(--b) solid var(--line);
+  padding: var(--s5) var(--s5) 0;
   display: grid;
   gap: var(--s2);
   overflow-wrap: anywhere;
 }
 
 .cardHead h2 {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
 }
 
 .cardBody {
-  padding: var(--s4);
+  padding: var(--s5);
   display: grid;
-  gap: var(--s4);
+  gap: var(--s5);
 }
 
 @media (min-width: 960px) {
@@ -38,9 +39,7 @@
 }
 
 .facts dt {
-  font: 600 0.7rem/1.6 var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font: 600 0.84rem/1.35 var(--font-sans);
   color: var(--ink-3);
 }
 
@@ -57,7 +56,8 @@
 
 .shots a {
   flex: 0 0 auto;
-  border: var(--b) solid var(--line);
+  overflow: hidden;
+  border-radius: var(--r-s);
 }
 
 .shots img {
@@ -67,11 +67,12 @@
 }
 
 .code {
-  font: 700 1.1rem var(--font-mono);
-  padding: 4px 8px;
-  background: var(--lilac);
-  border: var(--b) solid var(--line);
   justify-self: start;
+  padding: 5px 12px;
+  border: 1px dashed var(--gold);
+  border-radius: var(--r-s);
+  background: var(--wash);
+  font: 600 1.05rem/1.5 var(--font-code);
 }
 
 .decide {
@@ -88,10 +89,13 @@
 
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
   background: var(--white);
-  border: var(--b) solid var(--line);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 
 .table th,
@@ -103,10 +107,9 @@
 }
 
 .table th {
-  font: 600 0.7rem var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  background: var(--paper);
+  font-weight: 600;
+  font-size: 0.84rem;
+  color: var(--ink-3);
 }
 
 .scroll {

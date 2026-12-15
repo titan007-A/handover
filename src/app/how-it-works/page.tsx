@@ -19,7 +19,7 @@ export default function HowItWorks() {
       <section>
         <h2>Before a listing goes live</h2>
         <p>
-          Sellers add a short code, like <span className="mono">HND-7Q2M-4K</span>, to the account&apos;s bio or channel description. A person on our team
+          Sellers add a short code, like <code>HND-7Q2M-4K</code>, to the account&apos;s bio or channel description. A person on our team
           checks the code is there and that the analytics screenshots match the numbers in the listing. For YouTube we also check the code through
           YouTube&apos;s own API. Only then does the listing appear in search.
         </p>
