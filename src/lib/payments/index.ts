@@ -1,4 +1,5 @@
 import { env, isSandbox } from "@/lib/env";
+import { escrowcomProvider } from "./escrowcom";
 import { razorpayProvider } from "./razorpay";
 import { stripeProvider } from "./stripe";
 import type { PaymentProvider, ProviderName } from "./types";
@@ -14,9 +15,10 @@ const sandboxProvider: PaymentProvider = {
 };
 
 export function providers(): PaymentProvider[] {
-  if (isSandbox()) return [sandboxProvider];
   const e = env();
   const list: PaymentProvider[] = [];
+  if (e.ESCROW_EMAIL && e.ESCROW_API_KEY) list.push(escrowcomProvider);
+  if (isSandbox()) return [...list, sandboxProvider];
   if (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET) list.push(stripeProvider);
   if (e.RAZORPAY_KEY_ID && e.RAZORPAY_KEY_SECRET && e.RAZORPAY_WEBHOOK_SECRET) list.push(razorpayProvider);
   return list;
@@ -27,5 +29,5 @@ export function provider(name: string): PaymentProvider | null {
 }
 
 export function providerFor(name: ProviderName): PaymentProvider {
-  return { stripe: stripeProvider, razorpay: razorpayProvider, sandbox: sandboxProvider }[name];
+  return { stripe: stripeProvider, razorpay: razorpayProvider, escrowcom: escrowcomProvider, sandbox: sandboxProvider }[name];
 }

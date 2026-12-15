@@ -1,0 +1,232 @@
+import { z } from "zod";
+import { env, isSandbox } from "@/lib/env";
+import type { PaymentProvider } from "./types";
+
+// Escrow.com holds the buyer's money and pays the seller; we are the broker on the deal and
+// get our fee from it. https://www.escrow.com/api/docs
+export const CHECK_DAYS = 3;
+
+const api = () => env().ESCROW_API_URL ?? (isSandbox() ? "https://api.escrow-sandbox.com" : "https://api.escrow.com");
+const PAY = "/integration/pay/2018-03-31";
+const TRANSACTION = "/2017-09-01/transaction";
+
+export class EscrowComError extends Error {
+  constructor(
+    readonly status: number,
+    detail: string,
+  ) {
+    super(`Escrow.com answered ${status}: ${detail}`);
+  }
+}
+
+async function call(method: "GET" | "POST" | "PATCH", path: string, body?: unknown, asCustomer?: string): Promise<unknown> {
+  const { ESCROW_EMAIL, ESCROW_API_KEY } = env();
+  const res = await fetch(api() + path, {
+    method,
+    headers: {
+      authorization: `Basic ${Buffer.from(`${ESCROW_EMAIL}:${ESCROW_API_KEY}`).toString("base64")}`,
+      "content-type": "application/json",
+      ...(asCustomer && { "as-customer": asCustomer }),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  }).catch((err: unknown) => {
+    throw new EscrowComError(0, String(err));
+  });
+  const text = await res.text();
+  if (!res.ok) throw new EscrowComError(res.status, text.slice(0, 300));
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new EscrowComError(res.status, "the answer was not JSON");
+  }
+}
+
+const cents = z.coerce.number().transform((usd) => Math.round(usd * 100));
+const flag = z.boolean().nullish();
+
+const transactionSchema = z.object({
+  id: z.number().int(),
+  reference: z.string().nullish(),
+  currency: z.string(),
+  is_cancelled: flag,
+  is_draft: flag,
+  parties: z.array(z.object({ role: z.string(), customer: z.string(), agreed: flag, next_step: z.string().nullish() })),
+  items: z.array(
+    z.object({
+      type: z.string(),
+      status: z
+        .object({ shipped: flag, received: flag, accepted: flag, rejected: flag, accepted_returned: flag, canceled: flag, in_dispute: flag })
+        .nullish(),
+      schedule: z.array(
+        z.object({
+          amount: cents,
+          payer_customer: z.string(),
+          status: z.object({ secured: flag, payment_sent: flag, payment_received: flag, disbursed_to_beneficiary: flag, disbursed_to_payer: flag }).nullish(),
+        }),
+      ),
+      fees: z.array(z.object({ amount: cents, payer_customer: z.string() })).nullish(),
+    }),
+  ),
+});
+
+type Side = { agreed: boolean; link: string | null; feeCents: number };
+
+export type Deal = {
+  reference: string | null;
+  currency: string;
+  buyerPaysCents: number;
+  sellerGetsCents: number;
+  buyer: Side;
+  seller: Side;
+  paymentSent: boolean;
+  secured: boolean;
+  shipped: boolean;
+  received: boolean;
+  accepted: boolean;
+  rejected: boolean;
+  arbitration: boolean;
+  returned: boolean;
+  draft: boolean;
+  cancelled: boolean;
+};
+
+// next_step signs its reader in as that party, so each side may only ever see their own.
+const safeLink = (url: string | null | undefined) => (url && /^https:\/\/([\w-]+\.)*escrow(-sandbox)?\.com\//.test(url) ? url : null);
+
+export function readDeal(json: unknown): Deal {
+  const tx = transactionSchema.parse(json);
+  const party = (role: string) => tx.parties.find((p) => p.role === role);
+  const buyer = party("buyer");
+  const seller = party("seller");
+  const goods = tx.items.filter((i) => !i.type.endsWith("_fee"));
+  if (!buyer || !seller || goods.length === 0) throw new Error(`Escrow.com transaction ${tx.id} has no buyer, seller or item`);
+
+  // until the buyer opens the checkout the deal is a draft, which already says it is cancelled
+  const draft = Boolean(tx.is_draft);
+  const is = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const sum = (rows: { amount: number; payer_customer: string }[], payer: string) =>
+    rows.reduce((n, r) => (is(r.payer_customer, payer) ? n + r.amount : n), 0);
+  const lines = tx.items.flatMap((i) => i.schedule);
+  const fees = tx.items.flatMap((i) => i.fees ?? []);
+  const price = goods.flatMap((i) => i.schedule);
+  const all = (key: keyof NonNullable<(typeof goods)[number]["status"]>) => goods.every((i) => i.status?.[key]);
+  const paid = (key: keyof NonNullable<(typeof price)[number]["status"]>) => price.every((p) => p.status?.[key]);
+
+  return {
+    reference: tx.reference ?? null,
+    currency: tx.currency.toLowerCase(),
+    buyerPaysCents: sum(lines, buyer.customer),
+    sellerGetsCents: price.reduce((n, p) => n + p.amount, 0) - sum(lines, seller.customer),
+    buyer: { agreed: Boolean(buyer.agreed) && !draft, link: safeLink(buyer.next_step), feeCents: sum(fees, buyer.customer) },
+    seller: { agreed: Boolean(seller.agreed) && !draft, link: safeLink(seller.next_step), feeCents: sum(fees, seller.customer) },
+    paymentSent: paid("payment_sent") || paid("payment_received"),
+    secured: paid("secured"),
+    shipped: all("shipped"),
+    received: all("received"),
+    accepted: all("accepted") || paid("disbursed_to_beneficiary"),
+    rejected: all("rejected"),
+    arbitration: all("in_dispute"),
+    returned: all("accepted_returned") || paid("disbursed_to_payer"),
+    draft,
+    cancelled: !draft && (Boolean(tx.is_cancelled) || all("canceled")),
+  };
+}
+
+export const fetchDeal = async (ref: string) => readDeal(await call("GET", `${TRANSACTION}/${encodeURIComponent(ref)}`));
+
+export async function cancelDeal(ref: string, reason: string) {
+  try {
+    await call("PATCH", `${TRANSACTION}/${encodeURIComponent(ref)}`, { action: "cancel", cancel_information: { cancellation_reason: reason } });
+  } catch (err) {
+    // cancelling twice is refused, and that is fine
+    if (!(err instanceof EscrowComError) || !(await fetchDeal(ref)).cancelled) throw err;
+  }
+}
+
+// Only accounts Escrow.com has approved as partners may act for a buyer or seller. Everyone
+// else gets a refusal here, and the person does the step themselves on escrow.com.
+export async function actFor(ref: string, email: string, action: "ship" | "reject") {
+  try {
+    await call("PATCH", `${TRANSACTION}/${encodeURIComponent(ref)}`, { action }, email);
+    return true;
+  } catch (err) {
+    if (err instanceof EscrowComError) return false;
+    throw err;
+  }
+}
+
+const landingSchema = z.object({ landing_page: z.string().url(), transaction_id: z.number().int() });
+
+async function openCheckout(reference: string) {
+  try {
+    return landingSchema.safeParse(await call("GET", `${PAY}?reference=${encodeURIComponent(reference)}`)).data ?? null;
+  } catch (err) {
+    if (err instanceof EscrowComError && err.status >= 400 && err.status < 500) return null;
+    throw err;
+  }
+}
+
+export const escrowcomProvider: PaymentProvider = {
+  name: "escrowcom",
+  label: "Escrow.com",
+  note: "A licensed escrow company holds the money until you accept the account. Bank transfer, card or PayPal, depending on the deal. Its own fee is shown before you pay.",
+
+  async checkout(order, { title, url, buyerEmail, sellerEmail }) {
+    const open = await openCheckout(order.publicId);
+    if (open) return { kind: "redirect", url: open.landing_page, ref: String(open.transaction_id) };
+
+    const buyerFee = order.buyerTotalCents - order.priceCents;
+    const sellerFee = order.priceCents - order.sellerNetCents;
+    // whoever pays our fee pays Escrow.com's as well
+    const payers = [buyerFee > 0 && buyerEmail, sellerFee > 0 && sellerEmail].filter((p) => p !== false);
+    const fees = payers.map((payer_customer) => ({ type: "escrow", payer_customer, split: 1 / payers.length }));
+    // Escrow.com hides an email only from a side that pays no fee, and only one way, so on a
+    // split fee both sides see each other's address there.
+    const blind = sellerFee === 0 ? sellerEmail : buyerFee === 0 ? buyerEmail : null;
+    const hidden = blind ? { visibility: { hidden_from: [blind] } } : {};
+    const brokerFee = (amountCents: number, payer: string) => ({
+      type: "broker_fee",
+      schedule: [{ amount: amountCents / 100, payer_customer: payer, beneficiary_customer: "me" }],
+      fees,
+      ...hidden,
+    });
+
+    const base = env().APP_URL;
+    const created = landingSchema.parse(
+      await call("POST", PAY, {
+        currency: "usd",
+        description: `Handover order ${order.publicId}: ${title}`.slice(0, 256),
+        reference: order.publicId,
+        return_url: `${base}/orders/${order.publicId}?paid=1`,
+        redirect_type: "automatic",
+        parties: [
+          { role: "broker", customer: "me", agreed: true, initiator: true },
+          { role: "buyer", customer: buyerEmail, agreed: true, lock_email: true, ...(blind === sellerEmail && hidden) },
+          { role: "seller", customer: sellerEmail, agreed: true, ...(blind === buyerEmail && hidden) },
+        ],
+        items: [
+          {
+            type: "general_merchandise",
+            category: "social_media_accounts",
+            shipping_type: "no_shipping",
+            title: title.slice(0, 200),
+            description: `Login and full control of the account listed at ${url}`.slice(0, 500),
+            quantity: 1,
+            inspection_period: CHECK_DAYS * 86_400,
+            schedule: [{ amount: order.priceCents / 100, payer_customer: buyerEmail, beneficiary_customer: sellerEmail }],
+            fees,
+          },
+          ...(buyerFee > 0 ? [brokerFee(buyerFee, buyerEmail)] : []),
+          ...(sellerFee > 0 ? [brokerFee(sellerFee, sellerEmail)] : []),
+        ],
+      }),
+    );
+    return { kind: "redirect", url: created.landing_page, ref: String(created.transaction_id) };
+  },
+
+  async refund(providerRef) {
+    await cancelDeal(providerRef, "The order was closed before the payment arrived.");
+  },
+};

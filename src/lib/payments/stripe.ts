@@ -10,7 +10,7 @@ export const stripeProvider: PaymentProvider = {
   label: "Card",
   note: "Visa, Mastercard, Amex, Apple Pay and Google Pay, processed by Stripe.",
 
-  async checkout(order, title) {
+  async checkout(order, { title }) {
     const base = env().APP_URL;
     const session = await stripe().checkout.sessions.create(
       {

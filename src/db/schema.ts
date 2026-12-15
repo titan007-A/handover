@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Deal } from "@/lib/payments/escrowcom";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
@@ -288,10 +289,12 @@ export const orderEvents = pgTable(
 export const payments = pgTable("payments", {
   id: id(),
   orderId: uuid("order_id").notNull().references(() => orders.id),
-  provider: text("provider", { enum: ["stripe", "razorpay", "sandbox"] }).notNull(),
+  provider: text("provider", { enum: ["stripe", "razorpay", "escrowcom", "sandbox"] }).notNull(),
   providerRef: text("provider_ref").notNull().unique(),
   amountCents: integer("amount_cents").notNull(),
   status: text("status", { enum: ["created", "succeeded", "failed", "refunded"] }).notNull().default("created"),
+  // what Escrow.com last told us about the deal
+  deal: jsonb("deal").$type<Deal>(),
   createdAt: createdAt(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
