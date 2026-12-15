@@ -25,6 +25,9 @@ Open http://localhost:3000. The seed prints the demo logins.
 so the whole escrow flow can be tried without keys. Every page shows a test-mode bar while it
 is on.
 
+To try Escrow.com as well, sign up on escrow-sandbox.com, create a key under Integrations → API
+and fill `ESCROW_EMAIL` and `ESCROW_API_KEY`. It then appears next to the test payment.
+
 ## Tests
 
 ```sh
@@ -46,7 +49,7 @@ src/lib/auth       passwords (argon2id), sessions, email tokens
 src/lib/search     query parser and the ranking query
 src/lib/escrow     order state machine, double-entry ledger, payouts, timers
 src/lib/deals      offers, chat, contact masking
-src/lib/payments   Stripe, Razorpay and sandbox behind one interface
+src/lib/payments   Stripe, Razorpay, Escrow.com and sandbox behind one interface
 drizzle            SQL migrations, including the search trigger
 docs               PLAN.md (what gets built and why), RESEARCH.md (competitor notes)
 ```
@@ -63,12 +66,22 @@ The site runs end to end in sandbox mode. To take real money:
 2. **Razorpay** (UPI for India): set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, add a webhook
    to `/api/webhooks/razorpay` for `payment.captured` with `RAZORPAY_WEBHOOK_SECRET`.
    International (USD) payments have to be enabled on the Razorpay account.
-3. **Email**: `RESEND_API_KEY` and a verified `MAIL_FROM` domain. Until then emails wait in
+3. **Escrow.com**: with a verified account on escrow.com, set `ESCROW_EMAIL` and
+   `ESCROW_API_KEY`, then register the webhook once:
+
+   ```sh
+   curl https://api.escrow.com/2017-09-01/customer/me/webhook -u "$ESCROW_EMAIL:$ESCROW_API_KEY" \
+     -H "Content-Type: application/json" -d '{"url":"https://<site>/api/webhooks/escrowcom"}'
+   ```
+
+   Our fee is paid out to the bank account set on that Escrow.com account. Ask them to approve it
+   as a partner if sellers should not have to mark an account as sent on both sites.
+4. **Email**: `RESEND_API_KEY` and a verified `MAIL_FROM` domain. Until then emails wait in
    the outbox (Admin → Emails).
-4. **Uploads**: `BLOB_READ_WRITE_TOKEN` for Vercel Blob. Without it uploads go to local disk,
+5. **Uploads**: `BLOB_READ_WRITE_TOKEN` for Vercel Blob. Without it uploads go to local disk,
    which does not survive on Vercel.
-5. Set `PAYMENTS_MODE=live`. The test-mode bar disappears and the sandbox checkout returns 404.
-6. Have a lawyer read `/terms` and `/privacy`, and add the company name and address.
+6. Set `PAYMENTS_MODE=live`. The test-mode bar disappears and the sandbox checkout returns 404.
+7. Have a lawyer read `/terms` and `/privacy`, and add the company name and address.
 
 Timers (unpaid orders expiring, payment release after the check window, reminders) run from
 the daily cron in `vercel.json` and, at most every five minutes, after someone opens a deal

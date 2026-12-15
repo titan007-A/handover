@@ -41,6 +41,7 @@ export default function PrivacyPage() {
         <h2>Who else sees it</h2>
         <ul>
           <li>Stripe and Razorpay process payments. Card numbers go to them, never to us.</li>
+          <li>If a deal is paid through Escrow.com, we send it both sides&apos; email addresses and what is being sold for how much. It asks each of you for the ID and bank details it needs.</li>
           <li>Our hosting and database providers store the site&apos;s data.</li>
           <li>Our email provider sends account and order emails.</li>
           <li>The other side of a deal sees your username, your messages and what you share in the deal room.</li>

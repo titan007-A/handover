@@ -60,6 +60,10 @@ export default function TermsPage() {
           see or store your card details. Money in escrow is held until the deal ends. Wallet balances can be withdrawn; we may hold a withdrawal while we
           look into suspected fraud.
         </p>
+        <p>
+          When a buyer chooses Escrow.com, that company holds the money and pays the seller, under its own terms. By listing an account or paying for
+          one this way, you ask us to open the deal there for you, as its broker, at the price and fee shown on the order.
+        </p>
       </section>
 
       <section>

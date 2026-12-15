@@ -46,6 +46,11 @@ export default function FeesPage() {
       </section>
 
       <section>
+        <h2>Deals through Escrow.com</h2>
+        <p>Escrow.com charges its own fee on top of ours, paid by the same side. It is shown on its checkout before anyone pays, and its own rules decide whether it comes back with a refund.</p>
+      </section>
+
+      <section>
         <h2>Refunds</h2>
         <p>If an order is cancelled or a dispute ends in a full refund, the buyer gets back everything they paid, fee included. When a dispute is split, no fee is kept.</p>
       </section>

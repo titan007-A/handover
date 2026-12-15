@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, payouts } from "@/db/schema";
-import { Badge, Panel } from "@/components/ui";
+import { Badge, Notice, Panel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { walletBalance } from "@/lib/escrow/ledger";
 import { MIN_PAYOUT_CENTS } from "@/lib/escrow/payouts";
@@ -19,7 +19,18 @@ export default async function WalletPage() {
   const [pending] = await db
     .select({ total: sql<string>`coalesce(sum(${orders.sellerNetCents}), 0)` })
     .from(orders)
-    .where(and(eq(orders.sellerId, user.id), inArray(orders.status, ["funded", "transferring", "inspecting", "disputed"])));
+    .where(
+      and(
+        eq(orders.sellerId, user.id),
+        inArray(orders.status, ["funded", "transferring", "inspecting", "disputed"]),
+        sql`${orders.provider} is distinct from 'escrowcom'`,
+      ),
+    );
+  const [direct] = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.sellerId, user.id), eq(orders.provider, "escrowcom"), inArray(orders.status, ["funded", "transferring", "inspecting", "disputed", "completed"])))
+    .limit(1);
   const history = await db.select().from(payouts).where(eq(payouts.userId, user.id)).orderBy(desc(payouts.createdAt)).limit(50);
 
   return (
@@ -37,6 +48,8 @@ export default async function WalletPage() {
           <b>{formatUsd(Number(pending?.total ?? 0))}</b>
         </div>
       </div>
+
+      {direct && <Notice tone="info">Sales paid through Escrow.com go straight from there to your bank account. They are not part of this balance.</Notice>}
 
       <div className={s.split}>
         <Panel title="Withdraw">

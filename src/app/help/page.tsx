@@ -28,7 +28,7 @@ const FAQ: [string, React.ReactNode][] = [
   ],
   [
     "How do I get paid as a seller?",
-    <>When the buyer confirms, the money arrives in your Handover wallet. Request a withdrawal to a bank account, UPI or PayPal from <Link href="/account/wallet">your wallet</Link>. We send payouts within two working days.</>,
+    <>When the buyer confirms, the money arrives in your Handover wallet. Request a withdrawal to a bank account, UPI or PayPal from <Link href="/account/wallet">your wallet</Link>. We send payouts within two working days. If the buyer paid through Escrow.com, it pays your bank account directly and nothing goes through the wallet.</>,
   ],
   [
     "Can I sell an account I bought somewhere else?",

@@ -42,7 +42,7 @@ export default function HowItWorks() {
         <ol>
           <li>List the account, add the code to the bio, upload screenshots and submit it for review.</li>
           <li>When a buyer pays, you get an email. Put the login details in the sealed box in the deal room. Only the buyer can open it, and every opening is logged.</li>
-          <li>Once the buyer confirms, the money goes to your Handover wallet. Withdraw it to a bank account, UPI or PayPal.</li>
+          <li>Once the buyer confirms, the money goes to your Handover wallet. Withdraw it to a bank account, UPI or PayPal. For deals paid through Escrow.com, the buyer accepts there and Escrow.com pays your bank.</li>
         </ol>
       </section>
 

@@ -52,8 +52,12 @@ awaiting_payment ─pay─► funded ─seller starts─► transferring ─sell
 
 - Money is integer cents. Every movement is a pair of ledger entries (double entry), so the
   escrow balance can always be recomputed and audited.
-- Payment webhooks are verified (signature), idempotent (unique event id) and the only thing
-  that can move an order to `funded`.
+- Deals paid through Escrow.com (`held.ts`) never touch our ledger except for our fee: that
+  company holds the money and pays the seller. Such an order becomes paid, complete or refunded
+  only after we have read that state back from its API; its webhooks are unsigned, so they only
+  tell us which deal to read.
+- Webhooks from Stripe and Razorpay are verified (signature), idempotent (unique event id) and
+  the only thing that can move their orders to `funded`.
 - Login details for the account are stored encrypted (AES-256-GCM) and only the buyer of a
   funded order can open them; every reveal is logged.
 - Per-platform transfer checklist: Instagram (email, phone, password, 2FA, OG email),
@@ -142,7 +146,7 @@ Postgres does the work, no extra service to run.
 - Next.js 16 (App Router, server actions, `proxy.ts` for CSP), React 19, TypeScript strict.
 - PostgreSQL 18 with Drizzle ORM and SQL migrations; `embedded-postgres` for local dev and
   tests, Neon in production.
-- Payments: Stripe Checkout and Razorpay Orders behind one `PaymentProvider` interface, plus a
+- Payments: Stripe Checkout, Razorpay Orders and Escrow.com behind one `PaymentProvider` interface, plus a
   sandbox provider for local work and the public demo (clearly marked, no real money).
 - Files: Vercel Blob in production, local disk in dev.
 - Email: Resend when a key is set; otherwise an outbox table you can read in the admin panel.
