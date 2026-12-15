@@ -26,6 +26,7 @@
     "next": "^16.5.1",
     "otpauth": "^9.6.0",
     "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
     "razorpay": "^2.9.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -38,6 +39,7 @@
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
@@ -47,5 +49,10 @@
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "$zod"
+    }
   }
 }
