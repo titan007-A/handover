@@ -1,0 +1,57 @@
+:root {
+  --ink: #0e0e10;
+  --ink-2: #3a3a42;
+  --ink-3: #6b6b76;
+  --paper: #f6f7f9;
+  --white: #ffffff;
+  --line: var(--ink);
+  --hair: #d9dbe1;
+
+  --brand: #3b2cf6;
+  --brand-ink: #ffffff;
+  --brand-deep: #2618c9;
+  --lilac: #dcd8ff;
+  --money: #0a7f55;
+  --mint: #cff3e1;
+  --danger: #c81e3a;
+  --danger-bg: #ffd9df;
+
+  --ig: #ffc6dd;
+  --yt: #ffb8b0;
+  --tt: #bdf0e6;
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --b: 2px;
+  --shadow: 4px 4px 0 var(--ink);
+  --shadow-sm: 3px 3px 0 var(--ink);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+
+  --wrap: 1240px;
+  --gutter: 16px;
+  --header: 60px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (min-width: 720px) {
+  :root {
+    --gutter: 24px;
+    --header: 68px;
+  }
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --gutter: 32px;
+  }
+}
