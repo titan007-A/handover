@@ -1,0 +1,68 @@
+.page {
+  padding: var(--s6) 0 var(--s8);
+}
+
+.card {
+  max-width: 460px;
+  margin: 0 auto;
+  background: var(--white);
+  border: var(--b) solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.head {
+  padding: var(--s5) var(--s4) var(--s4);
+  border-bottom: var(--b) solid var(--line);
+  background: var(--lilac);
+}
+
+.head h1 {
+  font-size: clamp(1.8rem, 6vw, 2.3rem);
+  margin-top: var(--s2);
+}
+
+.body {
+  padding: var(--s5) var(--s4);
+  display: grid;
+  gap: var(--s4);
+}
+
+.foot {
+  padding: var(--s4);
+  border-top: var(--b) solid var(--line);
+  font-size: 0.92rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s2);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s3);
+}
+
+.row a {
+  font-size: 0.85rem;
+}
+
+.devLink {
+  word-break: break-all;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+@media (min-width: 520px) {
+  .head,
+  .body,
+  .foot {
+    padding-inline: var(--s6);
+  }
+}
+
+.form {
+  display: grid;
+  gap: var(--s4);
+}
