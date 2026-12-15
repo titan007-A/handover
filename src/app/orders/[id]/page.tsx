@@ -8,12 +8,14 @@ import { Thread } from "@/components/chat/Thread";
 import { Badge, Notice, Panel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { conversationFor } from "@/lib/deals/chat";
-import { INSPECTION_H } from "@/lib/escrow/orders";
+import { heldPayment, refreshDeal } from "@/lib/escrow/held";
+import { ACTIVE, heldElsewhere, INSPECTION_H } from "@/lib/escrow/orders";
 import { maybeSweep } from "@/lib/escrow/sweeper";
 import { HANDOVER } from "@/lib/listings/handover";
 import { formatUsd } from "@/lib/money";
 import { providers } from "@/lib/payments";
 import { cancel, confirmAccount, handedOver, tickStep } from "./actions";
+import { HeldDeal } from "./HeldDeal";
 import { ActionButton, DisputeForm, HandoverForm, PayButtons, ReviewForm, SealedBox } from "./parts";
 import s from "./order.module.css";
 
@@ -32,12 +34,16 @@ const STATUS: Record<string, string> = {
 
 const EVENT_TEXT: Record<string, string> = {
   created: "Order created",
+  checkout_opened: "Buyer opened the Escrow.com checkout",
   funded: "Payment held in escrow",
   handover_started: "Seller started the handover",
   credentials_updated: "Seller updated the login details",
   credentials_viewed: "Buyer opened the login details",
   handed_over: "Seller marked the handover done",
   confirmed: "Buyer confirmed; seller paid",
+  held_received: "Buyer marked the account as received",
+  held_released: "Buyer accepted; Escrow.com pays the seller",
+  held_refunded: "Escrow.com is refunding the buyer",
   auto_released: "Inspection time ran out; seller paid",
   cancelled: "Cancelled before payment",
   cancelled_seller_late: "Cancelled: seller late; buyer refunded",
@@ -63,8 +69,22 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   const user = await requireUser(`/orders/${id}`);
   after(maybeSweep);
 
-  const [order] = await db.select().from(orders).where(eq(orders.publicId, id));
+  let [order] = await db.select().from(orders).where(eq(orders.publicId, id));
   if (!order || (order.buyerId !== user.id && order.sellerId !== user.id)) notFound();
+
+  const held = heldElsewhere(order);
+  const payment = held ? await heldPayment(order.id) : null;
+  let deal = payment?.deal ?? null;
+  if (payment && ACTIVE.includes(order.status)) {
+    // coming back from Escrow.com, or never looked: wait for the answer. Otherwise look afterwards.
+    if (paid || !deal) {
+      deal = await refreshDeal(payment, deal ? 5 : 0);
+      [order] = await db.select().from(orders).where(eq(orders.id, order.id));
+      if (!order) notFound();
+    } else {
+      after(() => refreshDeal(payment, 60));
+    }
+  }
   const [listing] = await db.select().from(listings).where(eq(listings.id, order.listingId));
   const [buyer] = await db.select({ username: users.username }).from(users).where(eq(users.id, order.buyerId));
   const [seller] = await db.select({ username: users.username }).from(users).where(eq(users.id, order.sellerId));
@@ -93,6 +113,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
     { label: "Complete", at: st === "completed" ? order.closedAt : null },
   ];
   const buyerFee = order.buyerTotalCents - order.priceCents;
+  const feeName = held ? "Handover fee" : "Escrow fee";
   const feeBy = buyerFee === 0 ? "seller pays" : buyerFee === order.feeCents ? "buyer pays" : "split";
 
   return (
@@ -109,8 +130,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
       <div className={s.layout}>
         <div className={s.col}>
-          {paid && st === "funded" && <Notice tone="ok">Payment received. It stays in escrow until you confirm the account.</Notice>}
-          {paid && st === "awaiting_payment" && <Notice tone="info">We are waiting for the payment provider to confirm. This page updates by itself.</Notice>}
+          {paid && st === "funded" && <Notice tone="ok">Payment received. It stays in escrow until you {held ? "accept" : "confirm"} the account.</Notice>}
+          {paid && st === "awaiting_payment" && (
+            <Notice tone="info">
+              {held
+                ? "Escrow.com has not confirmed the payment yet. A bank transfer can take a few days; we tell you both when it arrives."
+                : "We are waiting for the payment provider to confirm. This page updates by itself."}
+            </Notice>
+          )}
           {error && <Notice tone="err">{error}</Notice>}
 
           {!["cancelled", "refunded"].includes(st) && (
@@ -124,18 +151,25 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </ol>
           )}
 
+          {held && ACTIVE.includes(st) && <HeldDeal id={order.publicId} deal={deal} isBuyer={isBuyer} status={st} />}
+
           {st === "awaiting_payment" && (
             <Panel title={isBuyer ? "Pay into escrow" : "Waiting for the buyer"}>
               <div className={s.stack}>
                 <div className={s.money}>
                   <span>Price</span><b>{formatUsd(order.priceCents)}</b>
-                  <span>Escrow fee{buyerFee === 0 ? " (seller pays)" : ""}</span><b>{formatUsd(buyerFee)}</b>
+                  <span>{feeName}{buyerFee === 0 ? " (seller pays)" : ""}</span><b>{formatUsd(buyerFee)}</b>
                   <span className={s.total}>Total</span><b className={s.total}>{formatUsd(order.buyerTotalCents)}</b>
                 </div>
                 <p className="muted">
                   {isBuyer ? "Pay" : "The buyer has to pay"} within {hoursLeft(order.paymentDueAt)}, or the order is cancelled and the listing goes back on the market.
                 </p>
-                {isBuyer && <PayButtons id={order.publicId} methods={providers().map(({ name, label, note }) => ({ name, label, note }))} />}
+                {isBuyer && !(held && deal?.paymentSent) && (
+                  <PayButtons
+                    id={order.publicId}
+                    methods={providers().filter((p) => !held || p.name === "escrowcom").map(({ name, label, note }) => ({ name, label, note }))}
+                  />
+                )}
                 <ActionButton action={cancel.bind(null, order.publicId)} label="Cancel the order" confirm="Cancel this order?" />
               </div>
             </Panel>
@@ -156,7 +190,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {st === "funded" && isBuyer && (
             <Panel title="Waiting for the seller">
               <div className={s.stack}>
-                <p>Your payment is safe in escrow. The seller has {hoursLeft(order.sellerDueAt)} to start the handover.</p>
+                <p>Your payment is safe {held ? "with Escrow.com" : "in escrow"}. The seller has {hoursLeft(order.sellerDueAt)} to start the handover.</p>
                 {sellerLate && <ActionButton action={cancel.bind(null, order.publicId)} label="Cancel and get a refund" confirm="The seller missed the deadline. Cancel and refund?" variant="danger" />}
               </div>
             </Panel>
@@ -194,12 +228,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     );
                   })}
                 </ul>
-                {st === "inspecting" && (
+                {st === "inspecting" && !held && (
                   <p className="muted">
                     {isBuyer ? `Confirm within ${hoursLeft(order.inspectionEndsAt)}.` : `The buyer has ${hoursLeft(order.inspectionEndsAt)} to check and confirm.`} After that the payment is released automatically.
                   </p>
                 )}
-                {isBuyer ? (
+                {isBuyer && held ? (
+                  <p>Once the account is yours, accept it on Escrow.com. That is what pays the seller, so check everything first.</p>
+                ) : isBuyer ? (
                   <ActionButton action={confirmAccount.bind(null, order.publicId)} label="I have the account: release the payment" confirm="Release the payment to the seller? This can't be undone." variant="primary" />
                 ) : (
                   st === "transferring" && <ActionButton action={handedOver.bind(null, order.publicId)} label="I've handed it over" variant="primary" />
@@ -216,7 +252,14 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <div className={s.stack}>
                 <p><b>{openDispute.reason}</b></p>
                 <p className="muted">{openDispute.details}</p>
-                <Notice tone="info">The money stays in escrow while our team reviews the deal room, the messages and the order history. Add anything useful in the messages.</Notice>
+                {openDispute.status === "resolved" && <Notice tone="info">Our decision: {openDispute.decisionNote}</Notice>}
+                {held && deal?.received && !deal.rejected ? (
+                  <Notice tone="err">
+                    {isBuyer ? "Reject the account on Escrow.com as well." : "The buyer still has to reject the account on Escrow.com."} Without that, Escrow.com pays the seller when the check period ends.
+                  </Notice>
+                ) : (
+                  <Notice tone="info">The money stays in escrow while our team reviews the deal room, the messages and the order history. Add anything useful in the messages.</Notice>
+                )}
               </div>
             </Panel>
           )}
@@ -224,7 +267,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {st === "completed" && (
             <Panel title="Done">
               <div className={s.stack}>
-                <p>{isBuyer ? "The account is yours and the seller has been paid." : `${formatUsd(order.sellerNetCents)} was added to your wallet.`}</p>
+                <p>{isBuyer ? "The account is yours and the seller has been paid." : held ? "The buyer accepted. Escrow.com sends the money to the bank account you chose there." : `${formatUsd(order.sellerNetCents)} was added to your wallet.`}</p>
                 {openDispute?.decisionNote && <Notice tone="info">Dispute decision: {openDispute.decisionNote}</Notice>}
                 {myReview ? <Notice tone="ok">You left a {myReview.rating}★ review.</Notice> : <ReviewForm id={order.publicId} about={other} />}
               </div>
@@ -233,7 +276,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
           {(st === "refunded" || st === "cancelled") && (
             <Notice tone="info">
-              {st === "refunded" ? `This order was refunded: ${formatUsd(order.buyerTotalCents)} goes back to the buyer's card.` : "This order was cancelled."}
+              {st === "refunded" ? `This order was refunded: ${held ? "Escrow.com returns the buyer's payment" : `${formatUsd(order.buyerTotalCents)} goes back to the buyer's card`}.` : "This order was cancelled."}
               {openDispute?.decisionNote && ` Decision: ${openDispute.decisionNote}`}
             </Notice>
           )}
@@ -247,7 +290,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           <Panel title="Money">
             <div className={s.money}>
               <span>Price</span><b>{formatUsd(order.priceCents)}</b>
-              <span>Escrow fee ({feeBy})</span><b>{formatUsd(order.feeCents)}</b>
+              <span>{feeName} ({feeBy})</span><b>{formatUsd(order.feeCents)}</b>
               <span>Buyer pays</span><b>{formatUsd(order.buyerTotalCents)}</b>
               <span>Seller receives</span><b>{formatUsd(order.sellerNetCents)}</b>
             </div>

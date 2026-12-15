@@ -7,6 +7,7 @@ import { Thread } from "@/components/chat/Thread";
 import { Badge, Panel } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { conversationFor } from "@/lib/deals/chat";
+import { heldElsewhere } from "@/lib/escrow/orders";
 import { formatUsd } from "@/lib/money";
 import { DecideDispute } from "./DecideDispute";
 import a from "@/app/account/account.module.css";
@@ -57,7 +58,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
                 <p><b>{dispute.reason}</b> · opened by {dispute.openedBy === order.buyerId ? "buyer" : "seller"}</p>
                 <p className={s.pre}>{dispute.details}</p>
                 {dispute.decisionNote && <p>Decision ({dispute.outcome}): {dispute.decisionNote}</p>}
-                {order.status === "disputed" && <DecideDispute id={order.publicId} total={formatUsd(order.buyerTotalCents)} />}
+                {order.status === "disputed" && <DecideDispute id={order.publicId} total={formatUsd(order.buyerTotalCents)} held={heldElsewhere(order)} />}
               </div>
             </Panel>
           )}

@@ -5,15 +5,18 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/db";
-import { listings, orderEvents, orders, payments, reviews, vault } from "@/db/schema";
+import { listings, orderEvents, orders, payments, reviews, users, vault } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/session";
 import { unseal } from "@/lib/crypto";
-import { isSandbox } from "@/lib/env";
+import { env, isSandbox } from "@/lib/env";
+import { cancelHeld, heldPayment, refreshDeal, stepThere } from "@/lib/escrow/held";
 import {
+  beginHeldCheckout,
   cancelOrder,
   confirmReceived,
   EscrowError,
+  heldElsewhere,
   markHandedOver,
   markPaid,
   openDispute,
@@ -29,6 +32,7 @@ import { HANDOVER } from "@/lib/listings/handover";
 import { provider } from "@/lib/payments";
 import { checkoutSignatureValid, fetchPayment } from "@/lib/payments/razorpay";
 import type { Checkout } from "@/lib/payments/types";
+import { hit } from "@/lib/rate-limit";
 
 async function orderFor(publicId: string, userId: string) {
   const [order] = await db.select().from(orders).where(eq(orders.publicId, publicId));
@@ -61,15 +65,36 @@ export async function startPayment(id: string, providerName: string): Promise<Fo
 
   const chosen = provider(providerName);
   if (!chosen) return { message: "That payment method is not available." };
-  const [listing] = await db.select({ title: listings.title }).from(listings).where(eq(listings.id, order.listingId));
+  if (heldElsewhere(order) && chosen.name !== "escrowcom") return { message: "You started this payment on Escrow.com. Finish it there, or cancel the order." };
+  const [sale] = await db
+    .select({ title: listings.title, listingId: listings.publicId, sellerEmail: users.email })
+    .from(listings)
+    .innerJoin(users, eq(users.id, listings.sellerId))
+    .where(eq(listings.id, order.listingId));
 
-  const checkout = await chosen.checkout(order, listing?.title ?? "Account");
+  let checkout: Checkout;
+  try {
+    checkout = await chosen.checkout(order, {
+      title: sale!.title,
+      url: `${env().APP_URL}/listing/${sale!.listingId}`,
+      buyerEmail: user.email,
+      sellerEmail: sale!.sellerEmail,
+    });
+  } catch (err) {
+    await audit(user.id, "checkout.failed", order.publicId, { provider: chosen.name, error: String(err).slice(0, 400) });
+    return { message: "The payment page could not be opened. Try again in a few minutes." };
+  }
   if (checkout.kind === "razorpay") {
     await db
       .insert(payments)
       .values({ orderId: order.id, provider: "razorpay", providerRef: checkout.orderId, amountCents: order.buyerTotalCents })
       .onConflictDoNothing();
     return { checkout };
+  }
+  if (checkout.ref) {
+    const ref = checkout.ref;
+    const begun = await attempt(() => beginHeldCheckout(order.id, ref));
+    if (!begun.ok) return { message: begun.message };
   }
   redirect(checkout.url);
 }
@@ -143,6 +168,10 @@ export async function handedOver(id: string): Promise<FormState> {
   const order = await orderFor(id, user.id);
   if (!order) return { message: "Order not found." };
   const result = await attempt(() => markHandedOver(order.id, user.id));
+  if (result.ok && heldElsewhere(order)) {
+    const told = await stepThere(order, user.id, "ship");
+    return done(order, told ? "Marked as handed over. The buyer checks it and accepts on Escrow.com." : "Marked as handed over. Now mark it as sent on Escrow.com too.");
+  }
   return result.ok ? done(order, "Marked as handed over. The buyer has 72 hours to check it.") : { message: result.message };
 }
 
@@ -158,6 +187,10 @@ export async function cancel(id: string): Promise<FormState> {
   const user = await requireUser(`/orders/${id}`);
   const order = await orderFor(id, user.id);
   if (!order) return { message: "Order not found." };
+  if (heldElsewhere(order)) {
+    const held = await attempt(() => cancelHeld(order, user.id));
+    return held.ok ? done(order, order.status === "funded" ? "Cancelled. Escrow.com is refunding you." : "Order cancelled.") : { message: held.message };
+  }
   const result = await attempt(() => cancelOrder(order.id, user.id));
   if (!result.ok) return { message: result.message };
   const { payment } = result.value;
@@ -186,7 +219,22 @@ export async function dispute(id: string, _: FormState, form: FormData): Promise
   const parsed = disputeSchema.safeParse({ reason: form.get("reason"), details: form.get("details") });
   if (!parsed.success) return { errors: { details: parsed.error.issues[0]!.message } };
   const result = await attempt(() => openDispute(order.id, user.id, REASONS[parsed.data.reason]!, parsed.data.details));
+  if (result.ok && heldElsewhere(order) && user.id === order.buyerId && (await heldPayment(order.id))?.deal?.received) {
+    const told = await stepThere(order, user.id, "reject");
+    if (!told) return done(order, "Dispute opened. Reject the account on Escrow.com too, or the seller is paid when the check period ends.");
+  }
   return result.ok ? done(order, "Dispute opened. The money stays in escrow while we look at it.") : { message: result.message };
+}
+
+export async function checkEscrowCom(id: string): Promise<FormState> {
+  const user = await requireUser(`/orders/${id}`);
+  const order = await orderFor(id, user.id);
+  const payment = order && (await heldPayment(order.id));
+  if (!order || !payment) return { message: "Order not found." };
+  const turn = await hit(`escrowcom-check:${user.id}`, { limit: 6, windowSec: 60 });
+  if (!turn.ok) return { message: "Checked a moment ago. Try again in a minute." };
+  await refreshDeal(payment, 0);
+  return done(order, "Up to date with Escrow.com.");
 }
 
 export async function tickStep(id: string, key: string) {

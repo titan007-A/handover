@@ -7,7 +7,8 @@ import { db } from "@/db";
 import { listings, orders, priceHistory, reports, users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { endOtherSessions, requireAdmin } from "@/lib/auth/session";
-import { EscrowError, resolveDispute } from "@/lib/escrow/orders";
+import { decideHeldDispute } from "@/lib/escrow/held";
+import { EscrowError, heldElsewhere, resolveDispute } from "@/lib/escrow/orders";
 import { decidePayout, PayoutError } from "@/lib/escrow/payouts";
 import { refundPayment } from "@/lib/escrow/refunds";
 import type { FormState } from "@/lib/form";
@@ -84,9 +85,14 @@ export async function decideDispute(orderPublicId: string, _: FormState, form: F
   const [order] = await db.select().from(orders).where(eq(orders.publicId, orderPublicId));
   if (!order) return { message: "Order not found." };
   try {
-    const result = await resolveDispute(order.id, admin.id, outcome, note, share);
-    if (result.payment && result.refundCents > 0) {
-      await refundPayment(result.payment.provider, result.payment.providerRef, result.refundCents, order.id);
+    if (heldElsewhere(order)) {
+      if (outcome === "split") return { message: "Escrow.com can't split a payment. Refund the buyer or side with the seller." };
+      await decideHeldDispute(order, admin.id, outcome, note);
+    } else {
+      const result = await resolveDispute(order.id, admin.id, outcome, note, share);
+      if (result.payment && result.refundCents > 0) {
+        await refundPayment(result.payment.provider, result.payment.providerRef, result.refundCents, order.id);
+      }
     }
   } catch (err) {
     if (err instanceof EscrowError) return { message: err.message };
