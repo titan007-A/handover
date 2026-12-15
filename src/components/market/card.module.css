@@ -1,0 +1,134 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--white);
+  border: var(--b) solid var(--line);
+  text-decoration: none;
+  transition:
+    transform 0.14s var(--ease),
+    box-shadow 0.14s var(--ease);
+  min-width: 0;
+}
+
+.card:hover {
+  transform: translate(-3px, -3px);
+  box-shadow: var(--shadow);
+}
+
+.card:focus-visible {
+  outline-offset: 3px;
+}
+
+.band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  padding: 8px var(--s3);
+  border-bottom: var(--b) solid var(--line);
+  font: 600 0.7rem/1.2 var(--font-mono);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.instagram {
+  background: var(--ig);
+}
+
+.youtube {
+  background: var(--yt);
+}
+
+.tiktok {
+  background: var(--tt);
+}
+
+.body {
+  padding: var(--s3);
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  align-content: start;
+}
+
+.title {
+  font-weight: 800;
+  font-size: 1.02rem;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.sub {
+  font-size: 0.82rem;
+  color: var(--ink-3);
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.nums {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: var(--b) solid var(--line);
+  border-bottom: var(--b) solid var(--line);
+}
+
+.num {
+  padding: 8px var(--s3);
+  border-left: var(--b) solid var(--line);
+  min-width: 0;
+}
+
+.num:first-child {
+  border-left: 0;
+}
+
+.num b {
+  display: block;
+  font: 700 1.05rem/1.2 var(--font-mono);
+}
+
+.num span {
+  font: 500 0.62rem/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.foot {
+  padding: var(--s3);
+  display: grid;
+  gap: 8px;
+}
+
+.priceRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+
+.price {
+  font: 700 1.35rem/1 var(--font-mono);
+}
+
+.tags {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.seller {
+  font-size: 0.8rem;
+  color: var(--ink-3);
+}
+
+.grid {
+  display: grid;
+  gap: var(--s4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
