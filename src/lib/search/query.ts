@@ -57,6 +57,7 @@ function filters(q: SearchQuery, tsq: SQL | null, skip?: Skip): SQL {
   if (q.offers) where.push(sql`l.open_to_offers`);
   if (q.country) where.push(sql`${q.country} = any(l.audience_countries)`);
   if (q.verified) where.push(sql`u.kyc_status = 'verified'`);
+  if (q.sellerId) where.push(sql`l.seller_id = ${q.sellerId}`);
   return sql.join(where, sql` and `);
 }
 
