@@ -7,3 +7,5 @@ if (!url?.includes("test")) throw new Error("Set TEST_DATABASE_URL to a test dat
 process.env.DATABASE_URL = url;
 process.env.PAYMENTS_MODE = "sandbox";
 process.env.RESEND_API_KEY = "";
+process.env.ESCROW_EMAIL = "broker@handover.test";
+process.env.ESCROW_API_KEY = "test-key";

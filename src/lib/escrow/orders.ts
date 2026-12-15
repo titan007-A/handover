@@ -1,20 +1,27 @@
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, lt, sql } from "drizzle-orm";
 import { db, type Tx } from "@/db";
 import { disputes, listings, offers, orderEvents, orders, payments, users, vault, type OrderStatus } from "@/db/schema";
 import { seal } from "@/lib/crypto";
 import { publicId } from "@/lib/ids";
 import { dealAmounts, formatUsd } from "@/lib/money";
 import { notify } from "@/lib/notify";
+import type { ProviderName } from "@/lib/payments/types";
 import { post } from "./ledger";
 
 export const PAYMENT_WINDOW_H = 24;
 export const SELLER_WINDOW_H = 48;
 export const INSPECTION_H = 72;
+// bank transfers and ID checks at Escrow.com take longer than a card payment
+export const HELD_PAYMENT_WINDOW_H = 72;
 
 export type Order = typeof orders.$inferSelect;
 type Note = Parameters<typeof notify>[1];
 
 export class EscrowError extends Error {}
+
+// Escrow.com keeps the money of these orders and pays the seller itself. Our ledger only
+// records our fee, and they become paid, complete or refunded when Escrow.com says so.
+export const heldElsewhere = (order: Pick<Order, "provider">) => order.provider === "escrowcom";
 
 const hoursFromNow = (h: number) => new Date(Date.now() + h * 3_600_000);
 const orderLink = (o: Order) => `/orders/${o.publicId}`;
@@ -94,9 +101,33 @@ export async function createOrder(listingId: string, buyerId: string, opts: { pr
   });
 }
 
+// The buyer opened a checkout at Escrow.com. From here on this order is paid there or not at all.
+export async function beginHeldCheckout(orderId: string, providerRef: string) {
+  return change(async (tx, tell) => {
+    const order = await lock(tx, orderId);
+    expect(order, "awaiting_payment");
+    const fresh = await tx
+      .insert(payments)
+      .values({ orderId, provider: "escrowcom", providerRef, amountCents: order.buyerTotalCents })
+      .onConflictDoNothing()
+      .returning();
+    if (fresh.length === 0) return order;
+    const due = hoursFromNow(HELD_PAYMENT_WINDOW_H);
+    const next = await setStatus(tx, order, "awaiting_payment", { provider: "escrowcom", paymentDueAt: due > order.paymentDueAt ? due : order.paymentDueAt });
+    await log(tx, orderId, order.buyerId, "checkout_opened");
+    tell(order.sellerId, {
+      title: "The buyer is paying through Escrow.com",
+      body: "Escrow.com holds the money and pays you directly. Sign in there with the email of your Handover account, confirm who you are and choose your bank account, so you are paid without delay.",
+      href: orderLink(order),
+      email: true,
+    });
+    return next;
+  });
+}
+
 // Called by payment webhooks and the sandbox. Safe to call twice with the same reference.
 // Returns refund: true when money arrived for an order that is no longer waiting for it.
-export async function markPaid(orderId: string, provider: "stripe" | "razorpay" | "sandbox", providerRef: string, amountCents: number) {
+export async function markPaid(orderId: string, provider: ProviderName, providerRef: string, amountCents: number) {
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     const [seen] = await tx.select().from(payments).where(eq(payments.providerRef, providerRef));
@@ -106,30 +137,35 @@ export async function markPaid(orderId: string, provider: "stripe" | "razorpay" 
     const values = { orderId, provider, providerRef, amountCents, status: "succeeded" as const, updatedAt: new Date() };
     if (seen) await tx.update(payments).set(values).where(eq(payments.id, seen.id));
     else await tx.insert(payments).values(values);
-    await post(tx, "payment received", [
-      { account: "gateway", amountCents: -amountCents },
-      { account: "escrow", amountCents },
-    ], { orderId });
+    const held = provider === "escrowcom";
+    if (!held) {
+      await post(tx, "payment received", [
+        { account: "gateway", amountCents: -amountCents },
+        { account: "escrow", amountCents },
+      ], { orderId });
+    }
 
     if (order.status !== "awaiting_payment") {
-      await post(tx, "late payment returned", [
-        { account: "escrow", amountCents: -amountCents },
-        { account: "gateway", amountCents },
-      ], { orderId });
+      if (!held) {
+        await post(tx, "late payment returned", [
+          { account: "escrow", amountCents: -amountCents },
+          { account: "gateway", amountCents },
+        ], { orderId });
+      }
       await tx.update(payments).set({ status: "refunded" }).where(eq(payments.providerRef, providerRef));
       await log(tx, orderId, null, "late_payment_refunded", "Payment arrived after the order closed and is being returned.");
       return { order, refund: true, duplicate: false };
     }
 
     const funded = await setStatus(tx, order, "funded", { provider, fundedAt: new Date(), sellerDueAt: hoursFromNow(SELLER_WINDOW_H) });
-    await log(tx, orderId, null, "funded", `${formatUsd(amountCents)} held in escrow`);
+    await log(tx, orderId, null, "funded", `${formatUsd(amountCents)} held ${held ? "by Escrow.com" : "in escrow"}`);
     tell(order.sellerId, {
       title: "Payment is in escrow: start the handover",
       body: `The buyer paid ${formatUsd(amountCents)}. Start the handover within ${SELLER_WINDOW_H} hours.`,
       href: orderLink(order),
       email: true,
     });
-    tell(order.buyerId, { title: "Payment received", body: "Your money is held in escrow until you confirm the account.", href: orderLink(order) });
+    tell(order.buyerId, { title: "Payment received", body: `Your money is held ${held ? "by Escrow.com" : "in escrow"} until you confirm the account.`, href: orderLink(order) });
     return { order: funded, refund: false, duplicate: false };
   });
 }
@@ -176,12 +212,18 @@ export async function markHandedOver(orderId: string, sellerId: string) {
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     if (order.sellerId !== sellerId) throw new EscrowError("Only the seller can do this.");
-    expect(order, "transferring");
-    const next = await setStatus(tx, order, "inspecting", { inspectionEndsAt: hoursFromNow(INSPECTION_H) });
+    // at Escrow.com the seller can mark the account as sent without our first step
+    expect(order, "transferring", ...(heldElsewhere(order) ? (["funded"] as const) : []));
+    const next = await setStatus(tx, order, "inspecting", {
+      transferStartedAt: order.transferStartedAt ?? new Date(),
+      inspectionEndsAt: hoursFromNow(INSPECTION_H),
+    });
     await log(tx, orderId, sellerId, "handed_over");
     tell(order.buyerId, {
       title: "Check the account and confirm",
-      body: `The seller says the handover is done. You have ${INSPECTION_H} hours to confirm or open a dispute; after that the payment is released.`,
+      body: heldElsewhere(order)
+        ? "The seller says the handover is done. Check the account, then accept or reject it on Escrow.com."
+        : `The seller says the handover is done. You have ${INSPECTION_H} hours to confirm or open a dispute; after that the payment is released.`,
       href: orderLink(order),
       email: true,
     });
@@ -190,20 +232,31 @@ export async function markHandedOver(orderId: string, sellerId: string) {
 }
 
 async function release(tx: Tx, order: Order, actorId: string | null, kind: string, tell: (u: string, n: Note) => void) {
-  await post(tx, "released to seller", [
-    { account: "escrow", amountCents: -order.buyerTotalCents },
-    { account: "wallet", userId: order.sellerId, amountCents: order.sellerNetCents },
-    { account: "fees", amountCents: order.buyerTotalCents - order.sellerNetCents },
-  ], { orderId: order.id });
+  const held = heldElsewhere(order);
+  const fee = order.buyerTotalCents - order.sellerNetCents;
+  if (held) {
+    await post(tx, "fee from Escrow.com", [
+      { account: "gateway", amountCents: -fee },
+      { account: "fees", amountCents: fee },
+    ], { orderId: order.id });
+  } else {
+    await post(tx, "released to seller", [
+      { account: "escrow", amountCents: -order.buyerTotalCents },
+      { account: "wallet", userId: order.sellerId, amountCents: order.sellerNetCents },
+      { account: "fees", amountCents: fee },
+    ], { orderId: order.id });
+  }
   const done = await setStatus(tx, order, "completed", { closedAt: new Date() });
   await tx.update(listings).set({ status: "sold", soldAt: new Date(), updatedAt: new Date() }).where(eq(listings.id, order.listingId));
   await log(tx, order.id, actorId, kind);
-  tell(order.sellerId, {
-    title: "Payment released to your wallet",
-    body: `${formatUsd(order.sellerNetCents)} is in your wallet and can be withdrawn.`,
-    href: "/account/wallet",
-    email: true,
-  });
+  tell(order.sellerId, held
+    ? { title: "The buyer accepted: Escrow.com is paying you", body: "The money goes to the bank account you chose on Escrow.com.", href: orderLink(order), email: true }
+    : {
+        title: "Payment released to your wallet",
+        body: `${formatUsd(order.sellerNetCents)} is in your wallet and can be withdrawn.`,
+        href: "/account/wallet",
+        email: true,
+      });
   tell(order.buyerId, { title: "Deal complete", body: "Thanks for buying through escrow. You can leave a review for the seller.", href: orderLink(order) });
   return done;
 }
@@ -212,16 +265,19 @@ export async function confirmReceived(orderId: string, buyerId: string) {
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     if (order.buyerId !== buyerId) throw new EscrowError("Only the buyer can do this.");
+    if (heldElsewhere(order)) throw new EscrowError("Accept the account on Escrow.com. That is what pays the seller.");
     expect(order, "transferring", "inspecting");
     return release(tx, order, buyerId, "confirmed", tell);
   });
 }
 
 async function refund(tx: Tx, order: Order, actorId: string | null, kind: string, note?: string) {
-  await post(tx, "refunded to buyer", [
-    { account: "escrow", amountCents: -order.buyerTotalCents },
-    { account: "gateway", amountCents: order.buyerTotalCents },
-  ], { orderId: order.id });
+  if (!heldElsewhere(order)) {
+    await post(tx, "refunded to buyer", [
+      { account: "escrow", amountCents: -order.buyerTotalCents },
+      { account: "gateway", amountCents: order.buyerTotalCents },
+    ], { orderId: order.id });
+  }
   const [payment] = await tx
     .update(payments)
     .set({ status: "refunded", updatedAt: new Date() })
@@ -233,12 +289,59 @@ async function refund(tx: Tx, order: Order, actorId: string | null, kind: string
   return { order: done, payment: payment ?? null };
 }
 
+// Escrow.com closed the deal: follow it, whatever state we were in.
+export async function closeHeld(orderId: string, end: "accepted" | "returned") {
+  return change(async (tx, tell) => {
+    const order = await lock(tx, orderId);
+    if (!heldElsewhere(order) || !ACTIVE.includes(order.status)) return order;
+
+    if (order.status === "awaiting_payment") {
+      if (end === "accepted") return order;
+      const done = await setStatus(tx, order, "cancelled", { closedAt: new Date() });
+      await tx.update(payments).set({ status: "failed", updatedAt: new Date() }).where(and(eq(payments.orderId, orderId), eq(payments.status, "created")));
+      await relist(tx, order);
+      await log(tx, orderId, null, "cancelled");
+      for (const u of [order.buyerId, order.sellerId]) tell(u, { title: "The deal was cancelled on Escrow.com", href: orderLink(order) });
+      return done;
+    }
+
+    await tx
+      .update(disputes)
+      .set({ status: "resolved", outcome: end === "accepted" ? "release" : "refund", decisionNote: "Settled on Escrow.com.", resolvedAt: new Date() })
+      .where(and(eq(disputes.orderId, orderId), eq(disputes.status, "open")));
+    if (end === "accepted") return release(tx, order, null, "held_released", tell);
+    const { order: done } = await refund(tx, order, null, "held_refunded");
+    for (const u of [order.buyerId, order.sellerId]) {
+      tell(u, { title: "Escrow.com is refunding the buyer", body: "The deal is closed.", href: orderLink(order), email: true });
+    }
+    return done;
+  });
+}
+
+// The buyer marked the account as received on Escrow.com, which starts their check period.
+export async function startHeldCheck(orderId: string) {
+  return change(async (tx) => {
+    const order = await lock(tx, orderId);
+    if (order.status !== "inspecting") return;
+    const [seen] = await tx.select({ id: orderEvents.id }).from(orderEvents).where(and(eq(orderEvents.orderId, orderId), eq(orderEvents.kind, "held_received")));
+    if (seen) return;
+    await setStatus(tx, order, "inspecting", { inspectionEndsAt: hoursFromNow(INSPECTION_H), remindersSent: 0 });
+    await log(tx, orderId, order.buyerId, "held_received");
+  });
+}
+
 // Before payment either side can walk away. After payment the buyer can cancel only if the
 // seller missed the handover deadline.
+export function canCancel(order: Order, userId: string) {
+  if (order.status === "awaiting_payment") return true;
+  return order.status === "funded" && userId === order.buyerId && Boolean(order.sellerDueAt && order.sellerDueAt < new Date());
+}
+
 export async function cancelOrder(orderId: string, userId: string) {
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     if (order.buyerId !== userId && order.sellerId !== userId) throw new EscrowError("Order not found.");
+    if (!canCancel(order, userId)) throw new EscrowError("This order can't be cancelled now. Open a dispute if something is wrong.");
     const other = userId === order.buyerId ? order.sellerId : order.buyerId;
 
     if (order.status === "awaiting_payment") {
@@ -248,12 +351,9 @@ export async function cancelOrder(orderId: string, userId: string) {
       tell(other, { title: "An order was cancelled", body: "It was cancelled before payment.", href: orderLink(order) });
       return { order: done, payment: null };
     }
-    if (order.status === "funded" && userId === order.buyerId && order.sellerDueAt && order.sellerDueAt < new Date()) {
-      const result = await refund(tx, order, userId, "cancelled_seller_late", "The seller did not start the handover in time.");
-      tell(order.sellerId, { title: "Order cancelled: handover not started in time", href: orderLink(order), email: true });
-      return result;
-    }
-    throw new EscrowError("This order can't be cancelled now. Open a dispute if something is wrong.");
+    const result = await refund(tx, order, userId, "cancelled_seller_late", "The seller did not start the handover in time.");
+    tell(order.sellerId, { title: "Order cancelled: handover not started in time", href: orderLink(order), email: true });
+    return result;
   });
 }
 
@@ -279,6 +379,7 @@ export async function resolveDispute(orderId: string, adminId: string, outcome: 
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     expect(order, "disputed");
+    if (heldElsewhere(order)) throw new EscrowError("Escrow.com holds this money, so it can't be moved here.");
     let payment = null;
     let result: Order;
 
@@ -313,12 +414,15 @@ export async function resolveDispute(orderId: string, adminId: string, outcome: 
   });
 }
 
+const heldHere = sql`${orders.provider} is distinct from 'escrowcom'`;
+
 // Run by the cron job: close unpaid orders, release after the inspection window, send reminders.
+// Orders held by Escrow.com are closed in held.ts instead.
 export async function sweep(now = new Date()) {
   const expired = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.status, "awaiting_payment"), lt(orders.paymentDueAt, now)));
+    .where(and(eq(orders.status, "awaiting_payment"), lt(orders.paymentDueAt, now), heldHere));
   for (const { id } of expired) {
     await change(async (tx, tell) => {
       const order = await lock(tx, id);
@@ -333,7 +437,7 @@ export async function sweep(now = new Date()) {
   const due = await db
     .select({ id: orders.id })
     .from(orders)
-    .where(and(eq(orders.status, "inspecting"), lt(orders.inspectionEndsAt, now)));
+    .where(and(eq(orders.status, "inspecting"), lt(orders.inspectionEndsAt, now), heldHere));
   for (const { id } of due) {
     await change(async (tx, tell) => {
       const order = await lock(tx, id);

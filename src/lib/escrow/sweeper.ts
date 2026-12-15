@@ -4,12 +4,13 @@ import { auditLog, emailTokens, rateLimits, sessions, vault } from "@/db/schema"
 import { expireOffers } from "@/lib/deals/offers";
 import { refreshSearchWords } from "@/lib/listings/queries";
 import { hit } from "@/lib/rate-limit";
+import { sweepHeld } from "./held";
 import { sweep } from "./orders";
 
 // Everything time-based in one place. Runs from the daily cron and, at most every five
 // minutes, after page views, so deadlines hold on hosting plans with sparse cron.
 export async function runTimers() {
-  const orderResult = await sweep();
+  const orderResult = { ...(await sweep()), ...(await sweepHeld()) };
   const expiredOffers = await expireOffers();
   await refreshSearchWords();
 
