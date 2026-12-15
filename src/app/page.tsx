@@ -1,12 +1,16 @@
 import { sql } from "drizzle-orm";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { db } from "@/db";
 import { PLATFORMS } from "@/db/schema";
 import { CardGrid } from "@/components/market/ListingCard";
 import { SearchBox } from "@/components/market/SearchBox";
+import { CountUp } from "@/components/motion/CountUp";
+import { Intro } from "@/components/motion/Intro";
+import { Rosette } from "@/components/motion/Rosette";
 import { LinkButton } from "@/components/ui";
 import { platformLabel, PLATFORM_RULES } from "@/lib/listings/platforms";
-import { dealAmounts, escrowFee, formatCount, formatUsd } from "@/lib/money";
+import { dealAmounts, escrowFee, formatUsd } from "@/lib/money";
 import { parseParams } from "@/lib/search/parse";
 import { search } from "@/lib/search/query";
 import s from "@/components/home/home.module.css";
@@ -33,32 +37,35 @@ export default async function Home() {
   `);
   const fresh = (await search({ ...parseParams({}), sort: "new" })).cards.slice(0, 8);
   const sample = dealAmounts(240_000, "buyer");
+  const firstVisit = !(await cookies()).has("intro");
 
   return (
     <>
-      <section className={s.hero}>
+      {firstVisit && <Intro />}
+      <section className={s.hero} data-glow>
+        <Rosette className={s.heroRosette} />
         <div className={`wrap ${s.heroGrid}`}>
           <div className={s.heroText}>
             <span className="kicker">Escrow marketplace for creator accounts</span>
             <h1>
-              Buy and sell Instagram, YouTube and TikTok accounts. <span className={s.mark}>The money waits in escrow.</span>
+              Buy and sell Instagram, YouTube and TikTok accounts. <span className={s.promise}>The money waits in escrow.</span>
             </h1>
             <p className={s.lede}>
               Every listing passes an ownership check before it goes live. You pay into escrow, take the account over, and only then is the seller paid.
             </p>
             <SearchBox action="/browse" defaultValue="" hidden={{}} />
             <div className={s.examples}>
-              <span className="muted">Try</span>
+              <span>Try</span>
               {EXAMPLES.map((e) => (
-                <Link key={e} href={`/browse?q=${encodeURIComponent(e)}`} className="mono">
+                <Link key={e} href={`/browse?q=${encodeURIComponent(e)}`}>
                   {e}
                 </Link>
               ))}
             </div>
           </div>
 
-          <figure className={s.ticket} aria-label="Example escrow order">
-            <div className={s.ticketHead}>
+          <figure className={s.ticket} aria-label="Example escrow order" data-tilt>
+            <div className={`jewel ${s.ticketHead}`} data-stone="instagram">
               <span>Order 7k2qm4xd9p</span>
               <span>Instagram · Fitness</span>
             </div>
@@ -81,34 +88,37 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className={s.platforms}>
+      <section className={`wrap ${s.platforms}`} data-reveal-each>
         {PLATFORMS.map((p) => {
           const row = perPlatform.find((r) => r.platform === p);
           return (
-            <Link key={p} href={`/${p}`} className={`${s.platform} ${s[p]}`}>
+            <Link key={p} href={`/${p}`} className={`jewel ${s.platform}`} data-stone={p} data-tilt>
               <span className="kicker">{PLATFORM_RULES[p].audience === "subscribers" ? "Channels" : "Accounts"}</span>
               <b>{platformLabel(p)}</b>
               <span>
                 {row ? `${row.n} for sale · from ${formatUsd(row.min)}` : "Nothing for sale yet"}
               </span>
-              <span className={s.arrow} aria-hidden="true">→</span>
+              <svg className={s.arrow} width="46" height="46" viewBox="0 0 46 46" aria-hidden="true">
+                <circle cx="23" cy="23" r="22.25" />
+                <path d="M15 23h16M25 17l6 6-6 6" />
+              </svg>
             </Link>
           );
         })}
       </section>
 
       <section className={`wrap ${s.section}`}>
-        <div className={s.counts}>
+        <div className={s.counts} data-reveal-each>
           <div>
-            <b>{stats?.live ?? 0}</b>
+            <b><CountUp value={stats?.live ?? 0} /></b>
             <span>accounts for sale now</span>
           </div>
           <div>
-            <b>{formatCount(Number(stats?.followers ?? 0))}</b>
+            <b><CountUp value={Number(stats?.followers ?? 0)} short /></b>
             <span>followers and subscribers listed</span>
           </div>
           <div>
-            <b>72 h</b>
+            <b>72 hours</b>
             <span>to check an account before the seller is paid</span>
           </div>
         </div>
@@ -118,7 +128,7 @@ export default async function Home() {
         <section className={`wrap ${s.section}`}>
           <div className={s.sectionHead}>
             <h2>Just listed</h2>
-            <Link href="/browse?sort=new">See all →</Link>
+            <Link href="/browse?sort=new">See all</Link>
           </div>
           <div className={s.fresh}>
             <CardGrid cards={fresh} />
@@ -130,9 +140,9 @@ export default async function Home() {
         <div className={`wrap ${s.section}`}>
           <div className={s.sectionHead}>
             <h2>How a deal works</h2>
-            <Link href="/how-it-works">The details →</Link>
+            <Link href="/how-it-works">Read the details</Link>
           </div>
-          <ol className={s.steps}>
+          <ol className={s.steps} data-reveal-each>
             {STEPS.map(([title, text]) => (
               <li key={title}>
                 <b>{title}</b>
@@ -143,7 +153,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className={`wrap ${s.section} ${s.split}`}>
+      <section className={`wrap ${s.section} ${s.split}`} data-reveal-each>
         <div>
           <h2>One fee, shown up front</h2>
           <p className={s.lede}>
@@ -169,11 +179,12 @@ export default async function Home() {
         </table>
       </section>
 
-      <section className={s.sell} data-flush>
+      <section className={`jewel ${s.sell}`} data-flush data-glow>
+        <Rosette rings={16} className={s.sellRosette} />
         <div className={`wrap ${s.sellInner}`}>
           <h2>Have an account to sell?</h2>
           <p>List it in ten minutes. Put a short code in your bio so we can see it is yours, add screenshots of your analytics, and set your price.</p>
-          <LinkButton href="/sell" variant="primary">List an account</LinkButton>
+          <LinkButton href="/sell" variant="gold">List an account</LinkButton>
         </div>
       </section>
     </>
