@@ -6,12 +6,15 @@
 
 .card {
   width: 100%;
-  max-width: 460px;
+  max-width: 470px;
   display: grid;
   gap: var(--s4);
-  padding: var(--s5);
-  border: var(--b) dashed var(--line);
+  padding: var(--s6) var(--s5);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
   background: var(--white);
+  box-shadow: var(--shadow);
+  animation: rise 0.7s var(--ease);
 }
 
 .card h1 {
@@ -27,13 +30,13 @@
 
 .lines dd {
   margin: 0;
-  font-family: var(--font-mono);
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   text-align: right;
 }
 
 .total {
-  border-top: var(--b) solid var(--line);
+  border-top: 1px solid var(--hair);
   padding-top: 8px;
-  font-weight: 800;
+  font-weight: 650;
 }

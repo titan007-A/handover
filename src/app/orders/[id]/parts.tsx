@@ -69,7 +69,7 @@ export function PayButtons({ id, methods }: { id: string; methods: { name: strin
       {message && <Notice tone="err">{message}</Notice>}
       {methods.map((m) => (
         <div key={m.name} className={s.stack}>
-          <Button variant="primary" block disabled={busy} onClick={() => pay(m.name)}>
+          <Button variant="primary" block busy={busy} onClick={() => pay(m.name)}>
             {busy ? "Opening checkout…" : `Pay with ${m.label}`}
           </Button>
           <span className="muted">{m.note}</span>
@@ -101,7 +101,7 @@ export function ActionButton({
       className={s.stack}
     >
       {state.message && <Notice tone={state.ok ? "ok" : "err"}>{state.message}</Notice>}
-      <Button type="submit" variant={variant} block disabled={pending}>
+      <Button type="submit" variant={variant} block busy={pending}>
         {pending ? "Working…" : label}
       </Button>
     </form>
@@ -129,7 +129,7 @@ export function HandoverForm({ id, youtube, update }: { id: string; youtube: boo
           placeholder={youtube ? "e.g. which Google account to invite" : "Username, password, email login, backup codes"}
         />
       </Field>
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Saving…" : update ? "Update the details" : "Start the handover"}
       </Button>
     </form>
@@ -146,7 +146,7 @@ export function SealedBox({ id }: { id: string }) {
       {message && <Notice tone="err">{message}</Notice>}
       <Button
         variant="dark"
-        disabled={pending}
+        busy={pending}
         onClick={() =>
           start(async () => {
             const r = await revealCredentials(id);
@@ -185,7 +185,7 @@ export function DisputeForm({ id, buyer }: { id: string; buyer: boolean }) {
         <Field label="What happened" name="details" error={state.errors?.details}>
           <textarea id="f-details" name="details" className={inputClass} rows={4} maxLength={3000} />
         </Field>
-        <Button type="submit" variant="danger" disabled={pending}>Open dispute</Button>
+        <Button type="submit" variant="danger" busy={pending}>Open dispute</Button>
       </form>
     </details>
   );
@@ -207,7 +207,7 @@ export function ReviewForm({ id, about }: { id: string; about: string }) {
         ))}
       </div>
       <textarea name="body" className={inputClass} rows={3} maxLength={1000} placeholder="A few words for other buyers (optional)" aria-label="Review" />
-      <Button type="submit" disabled={pending}>Post review</Button>
+      <Button type="submit" busy={pending}>Post review</Button>
     </form>
   );
 }

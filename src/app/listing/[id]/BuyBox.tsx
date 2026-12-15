@@ -24,7 +24,7 @@ export function BuyActions({ id, canOffer, available, own }: Props) {
     <>
       {buyState.message && <Notice tone="err">{buyState.message}</Notice>}
       <form action={buy} id="buy">
-        <Button type="submit" variant="primary" block disabled={buying}>
+        <Button type="submit" variant="primary" block busy={buying}>
           {buying ? "Reserving…" : "Buy now through escrow"}
         </Button>
       </form>
@@ -37,7 +37,7 @@ export function BuyActions({ id, canOffer, available, own }: Props) {
             placeholder="e.g. 1200"
             error={offerState.errors?.amount}
           />
-          <Button type="submit" disabled={offering}>
+          <Button type="submit" busy={offering}>
             Offer
           </Button>
         </form>

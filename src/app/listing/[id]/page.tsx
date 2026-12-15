@@ -102,7 +102,7 @@ export default async function ListingPage({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <section className={`${s.band} ${s[listing.platform]}`}>
+      <section className={`jewel ${s.band}`} data-stone={listing.platform} data-glow>
         <div className="wrap">
           <nav className={s.crumbs} aria-label="Breadcrumb">
             <Link href={`/${listing.platform}`}>{rule.label}</Link>
@@ -150,7 +150,12 @@ export default async function ListingPage({ params }: Props) {
                     <Button type="submit" size="small">Message seller</Button>
                   </form>
                   <form action={toggleFavorite.bind(null, listing.publicId)}>
-                    <Button type="submit" size="small" variant="ghost">{saved ? "Saved ✓" : "Save"}</Button>
+                    <Button type="submit" size="small" variant="ghost">
+                      <svg className={s.heart} data-on={saved} width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                        <path d="M10 17S2.5 12.6 2.5 7.4A4 4 0 0 1 10 5.6a4 4 0 0 1 7.5 1.8C17.5 12.6 10 17 10 17Z" />
+                      </svg>
+                      {saved ? "Saved" : "Save"}
+                    </Button>
                   </form>
                 </div>
               )}
@@ -231,7 +236,7 @@ export default async function ListingPage({ params }: Props) {
 
           {similar.length > 0 && (
             <section>
-              <h2 className={`kicker ${s.sectionTitle}`}>Similar listings</h2>
+              <h2 className={s.sectionTitle}>Similar listings</h2>
               <CardGrid cards={similar} />
             </section>
           )}

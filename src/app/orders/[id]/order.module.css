@@ -1,11 +1,15 @@
 .head {
-  padding-block: var(--s5) var(--s4);
+  padding-block: var(--s6) var(--s5);
   display: grid;
   gap: var(--s2);
 }
 
 .head h1 {
-  font-size: clamp(1.7rem, 5.5vw, 2.6rem);
+  font-size: clamp(1.9rem, 5.5vw, 3rem);
+}
+
+.head h1 a {
+  text-decoration: none;
 }
 
 .layout {
@@ -33,46 +37,105 @@
 .track {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 22px var(--s2) 18px;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  border: var(--b) solid var(--line);
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
   background: var(--white);
+  box-shadow: var(--shadow);
 }
 
 .track li {
-  padding: 10px 4px;
-  border-left: var(--b) solid var(--line);
-  font-size: 0.68rem;
-  font-weight: 700;
-  line-height: 1.2;
+  position: relative;
   display: grid;
+  justify-items: center;
+  align-content: start;
   gap: 4px;
+  color: var(--ink-3);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
 }
 
-.track li:first-child {
-  border-left: 0;
+.track li::before {
+  content: "";
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--white);
+  font-size: 0.8rem;
+}
+
+.track li:not(:first-child)::after {
+  content: "";
+  position: absolute;
+  right: calc(50% + 13px);
+  top: 12px;
+  width: calc(100% - 26px);
+  height: 2px;
+  background: var(--line);
 }
 
 .track li[data-state="done"] {
-  background: var(--mint);
+  color: var(--ink);
+}
+
+.track li[data-state="done"]::before {
+  content: "✓";
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.track li:is([data-state="done"], [data-state="now"])::after {
+  background: var(--brand);
+  transform-origin: left;
+  animation: reach 0.8s var(--ease) backwards;
 }
 
 .track li[data-state="now"] {
-  background: var(--brand);
-  color: var(--white);
+  color: var(--brand);
+}
+
+.track li[data-state="now"]::before {
+  border: 8px solid var(--brand);
+  animation: ring 2.2s ease-out infinite;
+}
+
+@keyframes reach {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes ring {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent);
+  }
+  70%,
+  to {
+    box-shadow: 0 0 0 14px transparent;
+  }
 }
 
 .track small {
   display: none;
-  font: 500 0.62rem var(--font-mono);
-  opacity: 0.8;
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 @media (min-width: 720px) {
   .track li {
-    font-size: 0.85rem;
-    padding: var(--s3);
+    font-size: 0.92rem;
   }
 
   .track small {
@@ -93,14 +156,15 @@
 }
 
 .money b {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
 .money .total {
-  border-top: var(--b) solid var(--line);
-  padding-top: 6px;
-  font-weight: 800;
+  border-top: 1px solid var(--hair);
+  margin-top: 4px;
+  padding-top: 10px;
+  font-weight: 650;
 }
 
 .methods {
@@ -114,7 +178,9 @@
   margin: 0;
   padding: 0;
   display: grid;
-  border: var(--b) solid var(--line);
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
 }
 
 .checklist li {
@@ -135,8 +201,13 @@
   background: var(--white);
   border: 0;
   text-align: left;
-  font-size: 0.92rem;
+  font-size: 0.96rem;
   cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.checklist button:hover {
+  background: var(--wash);
 }
 
 .checklist .row {
@@ -147,34 +218,65 @@
 .box {
   width: 22px;
   height: 22px;
-  border: var(--b) solid var(--line);
+  border: 1.5px solid var(--line);
+  border-radius: 7px;
   display: grid;
   place-items: center;
-  font-weight: 900;
+  font-weight: 700;
+  font-size: 0.85rem;
   background: var(--white);
+  transition: scale 0.2s var(--ease);
+}
+
+button:active > .box {
+  scale: 0.8;
 }
 
 .box[data-on="true"] {
-  background: var(--money);
+  border-color: var(--brand);
+  background: var(--brand);
   color: var(--white);
+  animation: tick 0.4s var(--ease);
+}
+
+@keyframes tick {
+  from {
+    scale: 0.4;
+  }
+  60% {
+    scale: 1.2;
+  }
 }
 
 .who {
-  font: 600 0.65rem var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink-3);
   display: block;
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-transform: capitalize;
+  color: var(--ink-3);
 }
 
 .secret {
+  margin: 0;
+  padding: var(--s4);
+  border: 1px dashed var(--gold);
+  border-radius: var(--r);
+  background: var(--wash);
+  font: 500 0.94rem/1.7 var(--font-code);
   white-space: pre-wrap;
-  font: 500 0.9rem/1.6 var(--font-mono);
-  padding: var(--s3);
-  border: var(--b) dashed var(--line);
-  background: var(--paper);
   overflow-wrap: anywhere;
   user-select: all;
+  animation: unseal 0.7s var(--ease);
+}
+
+@keyframes unseal {
+  from {
+    clip-path: inset(0 50%);
+    opacity: 0;
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .events {
@@ -188,7 +290,8 @@
 
 .events time {
   display: block;
-  font: 500 0.7rem var(--font-mono);
+  font: 500 0.7rem/1.5 var(--font-sans);
+  font-variant-numeric: tabular-nums;
   color: var(--ink-3);
 }
 
@@ -202,13 +305,23 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: var(--b) solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   cursor: pointer;
-  font-weight: 800;
+  font-weight: 650;
+  transition:
+    scale 0.2s var(--ease),
+    background-color 0.2s;
+}
+
+.stars label:hover {
+  scale: 1.08;
+  background: var(--wash);
 }
 
 .stars label:has(input:checked) {
-  background: var(--ink);
+  border-color: var(--brand);
+  background: var(--brand);
   color: var(--white);
 }
 

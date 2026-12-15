@@ -24,7 +24,7 @@ export function Composer({ conversationId }: { conversationId: string }) {
       {state.message && <Notice tone={state.ok ? "info" : "err"}>{state.message}</Notice>}
       <div className={s.composer}>
         <textarea name="body" className={inputClass} placeholder="Write a message" aria-label="Message" maxLength={2000} required />
-        <Button type="submit" variant="primary" disabled={pending}>Send</Button>
+        <Button type="submit" variant="primary" busy={pending}>Send</Button>
       </div>
     </form>
   );

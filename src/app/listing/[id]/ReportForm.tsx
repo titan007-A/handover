@@ -22,7 +22,7 @@ export function ReportForm({ id }: { id: string }) {
           <option value="other">Something else</option>
         </select>
         <textarea name="details" className={inputClass} rows={3} maxLength={1000} placeholder="What did you notice?" aria-label="Details" />
-        <Button type="submit" size="small" disabled={pending}>Send report</Button>
+        <Button type="submit" size="small" busy={pending}>Send report</Button>
       </form>
     </details>
   );

@@ -6,33 +6,38 @@
   overflow-y: auto;
   padding: var(--s3);
   background: var(--paper);
-  border: var(--b) solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  scrollbar-width: thin;
 }
 
 .msg {
   max-width: 85%;
-  padding: 8px 12px;
-  border: var(--b) solid var(--line);
+  padding: 10px 15px;
+  border-radius: 18px 18px 18px 5px;
   background: var(--white);
+  box-shadow: var(--shadow-sm);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 0.95rem;
+  animation: rise 0.3s var(--ease);
 }
 
 .mine {
   align-self: flex-end;
-  background: var(--lilac);
+  border-radius: 18px 18px 5px;
+  background: var(--brand);
+  color: var(--white);
 }
 
 .event {
   align-self: center;
   max-width: 100%;
-  border: 0;
-  background: none;
-  padding: 2px;
-  font: 600 0.75rem var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 4px 14px;
+  border-radius: 99px;
+  background: var(--wash);
+  box-shadow: none;
+  font-weight: 600;
+  font-size: 0.82rem;
   color: var(--ink-2);
   text-align: center;
 }
@@ -40,8 +45,12 @@
 .msg time {
   display: block;
   margin-top: 4px;
-  font: 500 0.65rem var(--font-mono);
+  font-size: 0.74rem;
   color: var(--ink-3);
+}
+
+.mine time {
+  color: var(--on-night);
 }
 
 .composer {
