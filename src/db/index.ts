@@ -12,6 +12,8 @@ const client =
   holder.pg ??
   postgres(process.env.DATABASE_URL ?? "", {
     max: process.env.NODE_ENV === "production" ? 5 : 10,
+    // serverless instances freeze between requests; let idle connections go
+    idle_timeout: 20,
     prepare: false,
     onnotice: () => {},
   });

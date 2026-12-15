@@ -10,5 +10,3 @@ next-env.d.ts
 /playwright-report/
 /uploads/
 .vercel
-test-results
-playwright-report
