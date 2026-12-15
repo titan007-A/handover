@@ -11,7 +11,8 @@ export type FormState = {
 export function valuesOf(form: FormData, skip: string[] = ["password", "newPassword", "code"]) {
   const values: Record<string, string> = {};
   for (const [key, value] of form.entries()) {
-    if (typeof value === "string" && !skip.includes(key) && !key.startsWith("$")) values[key] = value;
+    if (typeof value !== "string" || skip.includes(key) || key.startsWith("$")) continue;
+    values[key] = key in values ? `${values[key]},${value}` : value;
   }
   return values;
 }

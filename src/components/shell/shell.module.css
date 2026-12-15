@@ -184,7 +184,7 @@
   margin-top: var(--s9);
   background: var(--ink);
   color: var(--white);
-  padding: var(--s7) 0 var(--s5);
+  padding-block: var(--s7) var(--s5);
 }
 
 .cols {

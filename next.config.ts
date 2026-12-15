@@ -13,9 +13,11 @@ const security = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  agentRules: false,
   serverExternalPackages: ["@node-rs/argon2", "sharp"],
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
+    agentUpgrade: false,
   },
   images: {
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],

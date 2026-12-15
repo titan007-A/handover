@@ -1,5 +1,5 @@
 .page {
-  padding: var(--s6) 0 var(--s8);
+  padding-block: var(--s6) var(--s8);
 }
 
 .card {

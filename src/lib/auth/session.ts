@@ -98,3 +98,10 @@ export async function endOtherSessions(userId: string, keepSessionId?: string) {
     .delete(sessions)
     .where(keepSessionId ? and(eq(sessions.userId, userId), ne(sessions.id, keepSessionId)) : eq(sessions.userId, userId));
 }
+
+// Listing, offering and buying need a confirmed email.
+export async function requireVerifiedUser(next = "/account") {
+  const user = await requireUser(next);
+  if (!user.emailVerified) redirect("/account?verify=1");
+  return user;
+}

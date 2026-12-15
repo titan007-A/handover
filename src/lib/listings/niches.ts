@@ -1,0 +1,36 @@
+export const NICHES = {
+  fitness: "Fitness",
+  fashion: "Fashion",
+  beauty: "Beauty",
+  food: "Food & cooking",
+  travel: "Travel",
+  gaming: "Gaming",
+  tech: "Tech",
+  finance: "Finance",
+  crypto: "Crypto",
+  business: "Business",
+  education: "Education",
+  motivation: "Motivation",
+  memes: "Memes & humour",
+  music: "Music",
+  sports: "Sports",
+  cars: "Cars",
+  pets: "Pets & animals",
+  art: "Art & design",
+  photography: "Photography",
+  lifestyle: "Lifestyle",
+  health: "Health",
+  parenting: "Parenting",
+  movies: "Movies & TV",
+  anime: "Anime",
+  luxury: "Luxury",
+  quotes: "Quotes",
+  news: "News",
+  diy: "DIY & crafts",
+  asmr: "ASMR",
+  other: "Other",
+} as const;
+
+export type Niche = keyof typeof NICHES;
+export const NICHE_KEYS = Object.keys(NICHES) as Niche[];
+export const nicheLabel = (key: string) => NICHES[key as Niche] ?? key;
