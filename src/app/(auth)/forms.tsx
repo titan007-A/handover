@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { Button, Field, Notice, checkClass } from "@/components/ui";
 import type { FormState } from "@/lib/form";
-import { confirmEmail, requestReset, resetPassword, signIn, signUp } from "./actions";
+import { confirmEmail, requestReset, resetPassword, signIn, signUp, verifySecondFactor } from "./actions";
 import s from "./auth.module.css";
 
 const empty: FormState = {};
@@ -144,6 +144,20 @@ export function ConfirmEmailForm({ token }: { token: string }) {
       <p>Press the button to confirm this email address belongs to you.</p>
       <Button type="submit" variant="primary" block disabled={pending}>
         {pending ? "Confirming…" : "Confirm my email"}
+      </Button>
+    </form>
+  );
+}
+
+export function CodeForm({ next }: { next: string }) {
+  const [state, action, pending] = useActionState(verifySecondFactor, empty);
+  return (
+    <form action={action} className={s.form} noValidate>
+      <Message state={state} />
+      <input type="hidden" name="next" value={next} />
+      <Field label="6-digit code" name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} autoFocus error={state.errors?.code} />
+      <Button type="submit" variant="primary" block disabled={pending}>
+        {pending ? "Checking…" : "Continue"}
       </Button>
     </form>
   );

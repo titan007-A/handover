@@ -7,7 +7,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { checkPassword, hashPassword, passwordProblem } from "@/lib/auth/password";
-import { currentSession, endOtherSessions, endSession, requireUser, startSession } from "@/lib/auth/session";
+import { currentSession, endOtherSessions, endSession, markSecondFactor, requireUser, startSession } from "@/lib/auth/session";
+import { checkCode, openSecret } from "@/lib/auth/totp";
 import { issueToken, consumeToken } from "@/lib/auth/tokens";
 import { isSandbox } from "@/lib/env";
 import { fail, parseForm, type FormState } from "@/lib/form";
@@ -183,4 +184,23 @@ export async function changePassword(_: FormState, form: FormData): Promise<Form
   await endOtherSessions(session.user.id, session.id);
   await audit(session.user.id, "user.password_changed", session.user.id, undefined, await clientIp());
   return { ok: true, message: "Password changed. Other devices were signed out." };
+}
+
+export async function verifySecondFactor(_: FormState, form: FormData): Promise<FormState> {
+  const session = await currentSession();
+  if (!session) redirect("/login");
+  const next = safeNext(String(form.get("next") ?? ""));
+  if (!session.needsSecondFactor) redirect(next);
+
+  const limit = await hit(`2fa:${session.user.id}`, LIMITS.twoFactor);
+  if (!limit.ok) return { message: `Too many tries. Wait ${waitText(limit.retryAfterSec)}.` };
+  const [row] = await db.select({ secret: users.totpSecret }).from(users).where(eq(users.id, session.user.id));
+  const ok = row?.secret && (await checkCode(openSecret(row.secret, session.user.id), session.user.id, String(form.get("code") ?? "")));
+  if (!ok) {
+    await audit(session.user.id, "user.2fa_failed", session.user.id, undefined, await clientIp());
+    return { errors: { code: "That code is not right. Codes change every 30 seconds." } };
+  }
+  await markSecondFactor(session.id);
+  await clear(`2fa:${session.user.id}`);
+  redirect(next);
 }
