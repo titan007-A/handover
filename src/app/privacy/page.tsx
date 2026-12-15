@@ -64,7 +64,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>Cookies</h2>
-        <p>We use one cookie to keep you signed in, and a short-lived one while you set up two-step login. No advertising or analytics cookies.</p>
+        <p>We use one cookie to keep you signed in, a short-lived one while you set up two-step login, and one that remembers you have seen the opening animation until you close the browser. No advertising or analytics cookies.</p>
       </section>
     </Doc>
   );

@@ -1,0 +1,197 @@
+.rosette {
+  overflow: visible;
+  fill: none;
+  stroke: var(--champagne);
+  stroke-width: 0.7;
+}
+
+.turn {
+  animation: spin 240s linear infinite;
+}
+
+.pointer {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+  mix-blend-mode: difference;
+}
+
+.pointer[data-on] {
+  opacity: 1;
+}
+
+.pointer span {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1.5px solid var(--on-night);
+  border-radius: 50%;
+  transition:
+    scale 0.35s var(--ease),
+    opacity 0.25s,
+    background-color 0.25s;
+}
+
+.pointer[data-over="action"] span {
+  scale: 1.7;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.pointer[data-over="text"] span {
+  opacity: 0;
+  scale: 0.3;
+}
+
+.pointer[data-down] span {
+  scale: 0.8;
+}
+
+.progress i {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 95;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand), var(--brand-lit) 60%, var(--champagne));
+  transform-origin: left;
+  scale: 0 1;
+  opacity: 0;
+}
+
+.progress[data-phase="loading"] i {
+  opacity: 1;
+  scale: 0.9 1;
+  transition: scale 9s cubic-bezier(0.06, 0.8, 0.2, 1);
+}
+
+.progress[data-phase="done"] i {
+  scale: 1 1;
+  transition:
+    scale 0.25s var(--ease),
+    opacity 0.35s 0.2s;
+}
+
+.seal {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 94;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: var(--shadow-lift);
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  scale: 0.8;
+}
+
+.seal::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: conic-gradient(transparent 20%, var(--gold));
+  mask: radial-gradient(closest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2px));
+}
+
+.progress[data-phase="loading"] .seal {
+  visibility: visible;
+  opacity: 1;
+  scale: 1;
+  transition:
+    visibility 0s 0.5s,
+    opacity 0.3s 0.5s,
+    scale 0.5s 0.5s var(--ease);
+}
+
+.progress[data-phase="loading"] .seal::before {
+  animation: spin 1.1s linear infinite;
+}
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(60vmax circle at 50% 50%, var(--brand), var(--night) 70%);
+  color: var(--white);
+  pointer-events: none;
+  animation: curtain 0.75s 1.75s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+.intro > * {
+  grid-area: 1 / 1;
+}
+
+.introRosette {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: min(175vw, 1120px);
+  max-width: none;
+}
+
+.introRosette path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: draw 1.7s cubic-bezier(0.5, 0, 0.15, 1) forwards;
+}
+
+.introRosette path:nth-child(3n) {
+  animation-delay: 0.12s;
+}
+
+.introRosette path:nth-child(3n + 1) {
+  animation-delay: 0.24s;
+}
+
+.introName {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--s4);
+  font: 600 clamp(2.4rem, 8vw, 4rem)/1 var(--font-display);
+  font-variation-settings: var(--sturdy);
+}
+
+.introName > * {
+  animation: rise 0.8s 0.35s var(--ease) backwards;
+}
+
+.introName > :first-child {
+  animation-delay: 0.15s;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes curtain {
+  from {
+    clip-path: inset(0);
+  }
+  to {
+    clip-path: inset(0 0 100%);
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+}

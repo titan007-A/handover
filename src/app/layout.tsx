@@ -1,13 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Bodoni_Moda, Hanken_Grotesk } from "next/font/google";
+import { Suspense } from "react";
+import { Pointer } from "@/components/motion/Pointer";
+import { Progress } from "@/components/motion/Progress";
+import { Reveal } from "@/components/motion/Reveal";
 import { Footer } from "@/components/shell/Footer";
 import { Header } from "@/components/shell/Header";
 import { isSandbox } from "@/lib/env";
 import shell from "@/components/shell/shell.module.css";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
+const bodoni = Bodoni_Moda({ subsets: ["latin"], axes: ["opsz"], variable: "--font-bodoni", display: "swap" });
+const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
@@ -18,26 +22,31 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#07291f",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${mono.variable}`}>
+    <html lang="en" className={`${bodoni.variable} ${hanken.variable}`}>
       <body>
         <a className="skip" href="#main">
           Skip to content
         </a>
         {isSandbox() && (
           <div className={shell.sandbox}>
-            <b>TEST MODE</b> · payments are simulated, no real money moves
+            <b>Test mode</b> · payments are simulated, no real money moves
           </div>
         )}
         <Header />
         <main id="main">{children}</main>
         <Footer />
+        <Suspense>
+          <Progress />
+        </Suspense>
+        <Pointer />
+        <Reveal />
       </body>
     </html>
   );
