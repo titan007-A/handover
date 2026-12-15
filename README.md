@@ -29,10 +29,13 @@ is on.
 
 ```sh
 npm test            # unit + database tests (uses the handover_test database)
-npm run test:e2e    # browser flows with Playwright
+npm run test:e2e    # browser flows; needs a seeded server, E2E_BASE_URL defaults to :3000
 npm run typecheck
 npm run lint
 ```
+
+The database tests truncate tables, so they refuse to run unless the URL points at a test
+database.
 
 ## How it is put together
 
@@ -41,7 +44,8 @@ src/app            routes: market, listing pages, sell flow, account, deal room,
 src/db             schema.ts (tables) and the client
 src/lib/auth       passwords (argon2id), sessions, email tokens
 src/lib/search     query parser and the ranking query
-src/lib/escrow     order state machine, fees, double-entry ledger
+src/lib/escrow     order state machine, double-entry ledger, payouts, timers
+src/lib/deals      offers, chat, contact masking
 src/lib/payments   Stripe, Razorpay and sandbox behind one interface
 drizzle            SQL migrations, including the search trigger
 docs               PLAN.md (what gets built and why), RESEARCH.md (competitor notes)
@@ -49,15 +53,34 @@ docs               PLAN.md (what gets built and why), RESEARCH.md (competitor no
 
 Security notes are in [docs/PLAN.md](docs/PLAN.md#3-security).
 
-## Status
+## Going live
 
-Work happens in the phases listed in the plan. Done so far:
+The site runs end to end in sandbox mode. To take real money:
+
+1. **Stripe**: set `STRIPE_SECRET_KEY`, add a webhook to `/api/webhooks/stripe` for
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and put its
+   signing secret in `STRIPE_WEBHOOK_SECRET`.
+2. **Razorpay** (UPI for India): set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`, add a webhook
+   to `/api/webhooks/razorpay` for `payment.captured` with `RAZORPAY_WEBHOOK_SECRET`.
+   International (USD) payments have to be enabled on the Razorpay account.
+3. **Email**: `RESEND_API_KEY` and a verified `MAIL_FROM` domain. Until then emails wait in
+   the outbox (Admin → Emails).
+4. **Uploads**: `BLOB_READ_WRITE_TOKEN` for Vercel Blob. Without it uploads go to local disk,
+   which does not survive on Vercel.
+5. Set `PAYMENTS_MODE=live`. The test-mode bar disappears and the sandbox checkout returns 404.
+6. Have a lawyer read `/terms` and `/privacy`, and add the company name and address.
+
+Timers (unpaid orders expiring, payment release after the check window, reminders) run from
+the daily cron in `vercel.json` and, at most every five minutes, after someone opens a deal
+room.
+
+## Status
 
 - [x] 0. Setup: schema, migrations, design tokens, app shell, CSP
 - [x] 1. Accounts: sign up, sign in, email confirmation, password reset, rate limits
-- [ ] 2. Listings
-- [ ] 3. Search
-- [ ] 4. Offers and chat
-- [ ] 5. Escrow and payments
-- [ ] 6. Trust and admin
-- [ ] 7. Hardening and launch
+- [x] 2. Listings: sell flow, ownership code, proof screenshots, review queue
+- [x] 3. Search: query syntax, ranking, typo correction, facets, saved searches with alerts
+- [x] 4. Offers and chat: counter-offers, contact details masked until payment
+- [x] 5. Escrow and payments: order states, ledger, Stripe/Razorpay/sandbox, payouts
+- [x] 6. Trust and admin: reviews, disputes, two-step login, reports, admin pages
+- [x] 7. Hardening: tests, production CSP check, sitemap, help and legal pages
