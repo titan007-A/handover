@@ -1,0 +1,147 @@
+.head {
+  border-bottom: var(--b) solid var(--line);
+  background: var(--white);
+  padding-block: var(--s6) var(--s6);
+}
+
+.head h1 {
+  margin-top: var(--s3);
+  font-size: clamp(2rem, 7vw, 3.6rem);
+  letter-spacing: -0.02em;
+  max-width: 20ch;
+}
+
+.intro {
+  margin-top: var(--s4);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  max-width: 60ch;
+}
+
+.body {
+  padding-block: var(--s6) 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+}
+
+.body > * {
+  max-width: 780px;
+}
+
+.body h2 {
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  letter-spacing: -0.01em;
+  margin-bottom: var(--s3);
+}
+
+.body h3 {
+  font-size: 1.1rem;
+  margin: var(--s4) 0 var(--s2);
+}
+
+.body p,
+.body li {
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+
+.body p + p {
+  margin-top: var(--s3);
+}
+
+.body ul,
+.body ol {
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+  margin-top: var(--s2);
+}
+
+.callout {
+  border: var(--b) solid var(--line);
+  border-left-width: 8px;
+  background: var(--white);
+  padding: var(--s4);
+}
+
+.faq {
+  border: var(--b) solid var(--line);
+  background: var(--white);
+}
+
+.faq details {
+  border-top: var(--b) solid var(--line);
+}
+
+.faq details:first-child {
+  border-top: 0;
+}
+
+.faq summary {
+  padding: var(--s4);
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: "+";
+  font: 700 1.2rem/1 var(--font-mono);
+}
+
+.faq details[open] summary::after {
+  content: "−";
+}
+
+.faq details > div {
+  padding: 0 var(--s4) var(--s4);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--white);
+  border: var(--b) solid var(--line);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 10px var(--s3);
+  border-top: 1px solid var(--hair);
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+.table th {
+  border-top: 0;
+  border-bottom: var(--b) solid var(--line);
+  background: var(--paper);
+  font: 600 0.72rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.missing {
+  display: grid;
+  gap: var(--s4);
+  justify-items: start;
+  padding-block: var(--s9);
+}
+
+.missing h1 {
+  font-size: clamp(2.4rem, 9vw, 5rem);
+}

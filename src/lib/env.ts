@@ -15,6 +15,7 @@ const schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default("Handover <no-reply@example.com>"),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
+  SUPPORT_EMAIL: z.string().email().optional(),
   YOUTUBE_API_KEY: z.string().optional(),
 });
 
