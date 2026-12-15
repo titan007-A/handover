@@ -1,0 +1,270 @@
+import { and, asc, eq } from "drizzle-orm";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { db } from "@/db";
+import { disputes, listings, orderEvents, orders, reviews, users, vault } from "@/db/schema";
+import { Thread } from "@/components/chat/Thread";
+import { Badge, Notice, Panel } from "@/components/ui";
+import { requireUser } from "@/lib/auth/session";
+import { conversationFor } from "@/lib/deals/chat";
+import { INSPECTION_H } from "@/lib/escrow/orders";
+import { maybeSweep } from "@/lib/escrow/sweeper";
+import { HANDOVER } from "@/lib/listings/handover";
+import { formatUsd } from "@/lib/money";
+import { providers } from "@/lib/payments";
+import { cancel, confirmAccount, handedOver, tickStep } from "./actions";
+import { ActionButton, DisputeForm, HandoverForm, PayButtons, ReviewForm, SealedBox } from "./parts";
+import s from "./order.module.css";
+
+export const metadata = { title: "Order", robots: { index: false } };
+
+const STATUS: Record<string, string> = {
+  awaiting_payment: "Waiting for payment",
+  funded: "Paid into escrow",
+  transferring: "Handover in progress",
+  inspecting: "Buyer is checking",
+  disputed: "In dispute",
+  completed: "Complete",
+  refunded: "Refunded",
+  cancelled: "Cancelled",
+};
+
+const EVENT_TEXT: Record<string, string> = {
+  created: "Order created",
+  funded: "Payment held in escrow",
+  handover_started: "Seller started the handover",
+  credentials_updated: "Seller updated the login details",
+  credentials_viewed: "Buyer opened the login details",
+  handed_over: "Seller marked the handover done",
+  confirmed: "Buyer confirmed; seller paid",
+  auto_released: "Inspection time ran out; seller paid",
+  cancelled: "Cancelled before payment",
+  cancelled_seller_late: "Cancelled: seller late; buyer refunded",
+  payment_expired: "Not paid in time; cancelled",
+  dispute_opened: "Dispute opened",
+  dispute_refund: "Dispute decided: refund",
+  dispute_release: "Dispute decided: seller paid",
+  dispute_split: "Dispute decided: split",
+  late_payment_refunded: "Late payment returned",
+};
+
+const when = (d: Date | null) => (d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
+
+function hoursLeft(d: Date | null) {
+  if (!d) return "";
+  const h = Math.max(0, Math.round((d.getTime() - Date.now()) / 3_600_000));
+  return h >= 48 ? `${Math.round(h / 24)} days` : `${h} hours`;
+}
+
+export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string; error?: string }> }) {
+  const { id } = await params;
+  const { paid, error } = await searchParams;
+  const user = await requireUser(`/orders/${id}`);
+  after(maybeSweep);
+
+  const [order] = await db.select().from(orders).where(eq(orders.publicId, id));
+  if (!order || (order.buyerId !== user.id && order.sellerId !== user.id)) notFound();
+  const [listing] = await db.select().from(listings).where(eq(listings.id, order.listingId));
+  const [buyer] = await db.select({ username: users.username }).from(users).where(eq(users.id, order.buyerId));
+  const [seller] = await db.select({ username: users.username }).from(users).where(eq(users.id, order.sellerId));
+  const events = await db.select().from(orderEvents).where(eq(orderEvents.orderId, order.id)).orderBy(asc(orderEvents.createdAt));
+  const [sealed] = await db.select({ at: vault.updatedAt }).from(vault).where(eq(vault.orderId, order.id));
+  const [openDispute] = await db.select().from(disputes).where(eq(disputes.orderId, order.id));
+  const [myReview] = await db.select().from(reviews).where(and(eq(reviews.orderId, order.id), eq(reviews.authorId, user.id)));
+  const convo = await conversationFor(order.listingId, order.buyerId);
+  if (!listing) notFound();
+
+  const isBuyer = user.id === order.buyerId;
+  const other = isBuyer ? seller!.username : buyer!.username;
+  const steps = HANDOVER[listing.platform];
+  const st = order.status;
+  const youtube = listing.platform === "youtube";
+  const sellerLate = st === "funded" && order.sellerDueAt && order.sellerDueAt < new Date();
+
+  // which step the deal is on: 0 ordered, 1 paying, 2 handover, 3 checking, 5 all done
+  const stage =
+    st === "completed" ? 5 : st === "awaiting_payment" ? 1 : st === "inspecting" || (st === "disputed" && order.inspectionEndsAt) ? 3 : 2;
+  const track = [
+    { label: "Ordered", at: order.createdAt },
+    { label: "Paid", at: order.fundedAt },
+    { label: "Handover", at: order.transferStartedAt },
+    { label: "Checking", at: order.inspectionEndsAt && new Date(order.inspectionEndsAt.getTime() - INSPECTION_H * 3_600_000) },
+    { label: "Complete", at: st === "completed" ? order.closedAt : null },
+  ];
+  const buyerFee = order.buyerTotalCents - order.priceCents;
+  const feeBy = buyerFee === 0 ? "seller pays" : buyerFee === order.feeCents ? "buyer pays" : "split";
+
+  return (
+    <div className="wrap">
+      <div className={s.head}>
+        <span className="kicker">Order {order.publicId} · {isBuyer ? "you are buying" : "you are selling"}</span>
+        <h1>
+          <Link href={`/listing/${listing.publicId}`}>{listing.title}</Link>
+        </h1>
+        <div>
+          <Badge tone={st === "completed" ? "money" : st === "disputed" || st === "refunded" || st === "cancelled" ? "danger" : "brand"}>{STATUS[st]}</Badge>
+        </div>
+      </div>
+
+      <div className={s.layout}>
+        <div className={s.col}>
+          {paid && st === "funded" && <Notice tone="ok">Payment received. It stays in escrow until you confirm the account.</Notice>}
+          {paid && st === "awaiting_payment" && <Notice tone="info">We are waiting for the payment provider to confirm. This page updates by itself.</Notice>}
+          {error && <Notice tone="err">{error}</Notice>}
+
+          {!["cancelled", "refunded"].includes(st) && (
+            <ol className={s.track}>
+              {track.map((t, i) => (
+                <li key={t.label} data-state={i < stage ? "done" : i === stage ? "now" : "todo"}>
+                  {t.label}
+                  {t.at && <small>{when(t.at)}</small>}
+                </li>
+              ))}
+            </ol>
+          )}
+
+          {st === "awaiting_payment" && (
+            <Panel title={isBuyer ? "Pay into escrow" : "Waiting for the buyer"}>
+              <div className={s.stack}>
+                <div className={s.money}>
+                  <span>Price</span><b>{formatUsd(order.priceCents)}</b>
+                  <span>Escrow fee{buyerFee === 0 ? " (seller pays)" : ""}</span><b>{formatUsd(buyerFee)}</b>
+                  <span className={s.total}>Total</span><b className={s.total}>{formatUsd(order.buyerTotalCents)}</b>
+                </div>
+                <p className="muted">
+                  {isBuyer ? "Pay" : "The buyer has to pay"} within {hoursLeft(order.paymentDueAt)}, or the order is cancelled and the listing goes back on the market.
+                </p>
+                {isBuyer && <PayButtons id={order.publicId} methods={providers().map(({ name, label, note }) => ({ name, label, note }))} />}
+                <ActionButton action={cancel.bind(null, order.publicId)} label="Cancel the order" confirm="Cancel this order?" />
+              </div>
+            </Panel>
+          )}
+
+          {st === "funded" && !isBuyer && (
+            <Panel title="Start the handover">
+              <div className={s.stack}>
+                <p>
+                  {formatUsd(order.buyerTotalCents)} is held in escrow. Start within {hoursLeft(order.sellerDueAt)}.
+                  {youtube ? " Add the buyer as a Manager of the channel, then press start." : " Put the login details in the sealed box below."}
+                </p>
+                <HandoverForm id={order.publicId} youtube={youtube} />
+              </div>
+            </Panel>
+          )}
+
+          {st === "funded" && isBuyer && (
+            <Panel title="Waiting for the seller">
+              <div className={s.stack}>
+                <p>Your payment is safe in escrow. The seller has {hoursLeft(order.sellerDueAt)} to start the handover.</p>
+                {sellerLate && <ActionButton action={cancel.bind(null, order.publicId)} label="Cancel and get a refund" confirm="The seller missed the deadline. Cancel and refund?" variant="danger" />}
+              </div>
+            </Panel>
+          )}
+
+          {(st === "transferring" || st === "inspecting") && (
+            <Panel title={isBuyer ? "Take over the account" : "Handover"}>
+              <div className={s.stack}>
+                {isBuyer && sealed && <SealedBox id={order.publicId} />}
+                {!isBuyer && !youtube && <HandoverForm id={order.publicId} youtube={false} update />}
+                <ul className={s.checklist}>
+                  {steps.map((step) => {
+                    const mine = (step.who === "buyer") === isBuyer;
+                    // the seller's first step is the handover itself
+                    const on = Boolean(order.checklist[step.key]) || (step === steps[0] && Boolean(order.transferStartedAt));
+                    const body = (
+                      <>
+                        <span className={s.box} data-on={on}>{on ? "✓" : ""}</span>
+                        <span>
+                          <span className={s.who}>{step.who}</span>
+                          {step.text}
+                        </span>
+                      </>
+                    );
+                    return (
+                      <li key={step.key}>
+                        {mine ? (
+                          <form action={tickStep.bind(null, order.publicId, step.key)}>
+                            <button type="submit" aria-pressed={on}>{body}</button>
+                          </form>
+                        ) : (
+                          <div className={s.row}>{body}</div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {st === "inspecting" && (
+                  <p className="muted">
+                    {isBuyer ? `Confirm within ${hoursLeft(order.inspectionEndsAt)}.` : `The buyer has ${hoursLeft(order.inspectionEndsAt)} to check and confirm.`} After that the payment is released automatically.
+                  </p>
+                )}
+                {isBuyer ? (
+                  <ActionButton action={confirmAccount.bind(null, order.publicId)} label="I have the account: release the payment" confirm="Release the payment to the seller? This can't be undone." variant="primary" />
+                ) : (
+                  st === "transferring" && <ActionButton action={handedOver.bind(null, order.publicId)} label="I've handed it over" variant="primary" />
+                )}
+                <DisputeForm id={order.publicId} buyer={isBuyer} />
+              </div>
+            </Panel>
+          )}
+
+          {st === "funded" && <DisputeForm id={order.publicId} buyer={isBuyer} />}
+
+          {st === "disputed" && openDispute && (
+            <Panel title="Dispute">
+              <div className={s.stack}>
+                <p><b>{openDispute.reason}</b></p>
+                <p className="muted">{openDispute.details}</p>
+                <Notice tone="info">The money stays in escrow while our team reviews the deal room, the messages and the order history. Add anything useful in the messages.</Notice>
+              </div>
+            </Panel>
+          )}
+
+          {st === "completed" && (
+            <Panel title="Done">
+              <div className={s.stack}>
+                <p>{isBuyer ? "The account is yours and the seller has been paid." : `${formatUsd(order.sellerNetCents)} was added to your wallet.`}</p>
+                {openDispute?.decisionNote && <Notice tone="info">Dispute decision: {openDispute.decisionNote}</Notice>}
+                {myReview ? <Notice tone="ok">You left a {myReview.rating}★ review.</Notice> : <ReviewForm id={order.publicId} about={other} />}
+              </div>
+            </Panel>
+          )}
+
+          {(st === "refunded" || st === "cancelled") && (
+            <Notice tone="info">
+              {st === "refunded" ? `This order was refunded: ${formatUsd(order.buyerTotalCents)} goes back to the buyer's card.` : "This order was cancelled."}
+              {openDispute?.decisionNote && ` Decision: ${openDispute.decisionNote}`}
+            </Notice>
+          )}
+
+          <Panel title={`Messages with ${other}`}>
+            <Thread conversationId={convo.id} userId={user.id} />
+          </Panel>
+        </div>
+
+        <aside className={s.col}>
+          <Panel title="Money">
+            <div className={s.money}>
+              <span>Price</span><b>{formatUsd(order.priceCents)}</b>
+              <span>Escrow fee ({feeBy})</span><b>{formatUsd(order.feeCents)}</b>
+              <span>Buyer pays</span><b>{formatUsd(order.buyerTotalCents)}</b>
+              <span>Seller receives</span><b>{formatUsd(order.sellerNetCents)}</b>
+            </div>
+          </Panel>
+          <Panel title="History">
+            <ul className={s.events}>
+              {events.map((e) => (
+                <li key={e.id}>
+                  <time dateTime={e.createdAt.toISOString()}>{when(e.createdAt)}</time>
+                  {EVENT_TEXT[e.kind] ?? e.kind}
+                  {e.note && e.kind.startsWith("dispute") ? `: ${e.note}` : ""}
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </aside>
+      </div>
+    </div>
+  );
+}

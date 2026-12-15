@@ -1,0 +1,65 @@
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--s3);
+  background: var(--paper);
+  border: var(--b) solid var(--line);
+}
+
+.msg {
+  max-width: 85%;
+  padding: 8px 12px;
+  border: var(--b) solid var(--line);
+  background: var(--white);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.95rem;
+}
+
+.mine {
+  align-self: flex-end;
+  background: var(--lilac);
+}
+
+.event {
+  align-self: center;
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 2px;
+  font: 600 0.75rem var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  text-align: center;
+}
+
+.msg time {
+  display: block;
+  margin-top: 4px;
+  font: 500 0.65rem var(--font-mono);
+  color: var(--ink-3);
+}
+
+.composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s2);
+  margin-top: var(--s2);
+  align-items: end;
+}
+
+.composer textarea {
+  min-height: 48px;
+  height: 48px;
+  resize: vertical;
+}
+
+.empty {
+  margin: auto;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+}

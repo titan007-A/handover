@@ -1,0 +1,39 @@
+.page {
+  padding-block: var(--s6) var(--s8);
+  display: grid;
+  justify-items: center;
+}
+
+.card {
+  width: 100%;
+  max-width: 460px;
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+  border: var(--b) dashed var(--line);
+  background: var(--white);
+}
+
+.card h1 {
+  font-size: 2rem;
+}
+
+.lines {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px var(--s3);
+  margin: 0;
+}
+
+.lines dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-align: right;
+}
+
+.total {
+  border-top: var(--b) solid var(--line);
+  padding-top: 8px;
+  font-weight: 800;
+}
