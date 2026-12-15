@@ -74,9 +74,10 @@ The site runs end to end in sandbox mode. To take real money:
      -H "Content-Type: application/json" -d '{"url":"https://<site>/api/webhooks/escrowcom"}'
    ```
 
-   Fill in that account's own details and bank account first: our fee is paid there, and a payment
-   only clears once everyone on the deal has done this. Ask them to approve it as a partner if
-   sellers should not have to mark an account as sent on both sites.
+   Fill in that account's own details and save a US dollar bank account in it: each deal's fee is
+   sent to the default one, or the one that costs least to pay. Admin warns while there is none.
+   Ask them to approve the account as a partner if sellers should not have to mark an account as
+   sent on both sites.
 4. **Email**: `RESEND_API_KEY` and a verified `MAIL_FROM` domain. Until then emails wait in
    the outbox (Admin → Emails).
 5. **Uploads**: `BLOB_READ_WRITE_TOKEN` for Vercel Blob. Without it uploads go to local disk,

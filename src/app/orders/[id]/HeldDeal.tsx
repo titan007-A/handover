@@ -9,14 +9,15 @@ import s from "./order.module.css";
 // What this person has to do on Escrow.com next, if anything.
 function nextStep(deal: Deal, isBuyer: boolean, status: OrderStatus) {
   if (isBuyer) {
-    if (status === "awaiting_payment") return null;
+    if (status === "awaiting_payment") return deal.paymentSent && deal.buyer.needsDetails ? "Confirm who you are on Escrow.com" : null;
     if (deal.rejected) return "Return the account on Escrow.com";
     if (deal.shipped && !deal.received) return "Mark it as received on Escrow.com";
     if (deal.received && !deal.accepted) return "Accept or reject on Escrow.com";
     return null;
   }
   if (!deal.draft && !deal.seller.agreed) return "Agree to the deal on Escrow.com";
-  if (!deal.bankChosen || deal.seller.needsDetails) return "Add bank details on Escrow.com";
+  if (!deal.bankChosen) return "Add bank details on Escrow.com";
+  if (deal.seller.needsDetails) return "Confirm who you are on Escrow.com";
   if (status === "inspecting" && !deal.shipped) return "Mark it as sent on Escrow.com";
   if (deal.rejected) return "Answer the rejection on Escrow.com";
   return null;
@@ -27,7 +28,8 @@ export function HeldDeal({ id, deal, isBuyer, status }: { id: string; deal: Deal
   const todo = deal && nextStep(deal, isBuyer, status);
   const rows: [string, boolean][] = [
     ["Both sides agreed to the deal", Boolean(deal?.buyer.agreed && deal.seller.agreed)],
-    ["Seller added their details and bank account", Boolean(deal?.bankChosen && !deal.seller.needsDetails)],
+    ["Buyer confirmed who they are", Boolean(deal && !deal.buyer.needsDetails)],
+    ["Seller confirmed who they are and added a bank account", Boolean(deal?.bankChosen && !deal.seller.needsDetails)],
     [deal?.paymentSent && !deal.secured ? "Payment on its way to Escrow.com" : "Payment held by Escrow.com", Boolean(deal?.secured)],
     ["Seller sent the account", Boolean(deal?.shipped)],
     ["Buyer received the account", Boolean(deal?.received)],
@@ -53,8 +55,8 @@ export function HeldDeal({ id, deal, isBuyer, status }: { id: string; deal: Deal
             <p className="muted">Sign in there with the email address of your Handover account.</p>
           </>
         )}
-        {deal && !deal.secured && !deal.bankChosen && (
-          <p>The payment only clears once the seller has added their details and a bank account there.</p>
+        {deal && !deal.secured && (deal.buyer.needsDetails || deal.seller.needsDetails || !deal.bankChosen) && (
+          <p>The payment only clears once Escrow.com knows who both of you are and where to pay the seller. It may ask for an ID.</p>
         )}
         <p className="muted">
           Escrow.com holds the money, not Handover. It pays the seller when the buyer accepts, or {CHECK_DAYS} days after the buyer marks the account as received.

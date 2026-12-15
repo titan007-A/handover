@@ -13,6 +13,8 @@ export class FakeEscrowCom {
   down = false;
   approved = false;
   refuseCancel = false;
+  // the bank accounts saved in our own account there
+  banks: Json[] = [];
   private next = 5_600_000;
 
   fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
@@ -32,6 +34,21 @@ export class FakeEscrowCom {
     const [, , , id, part] = url.pathname.split("/");
     const deal = this.deals.get(id!);
     if (!deal) return Response.json({ error: "Not found" }, { status: 404 });
+    if (part === "disbursement_methods") {
+      const broker = deal.parties.find((p) => p.role === "broker")!;
+      if (method === "POST") {
+        if (broker.bank) return Response.json({ error: "Broker disbursement method already set for this transaction." }, { status: 400 });
+        Object.assign(broker, { bank: body.id, disbursement_method_selected: true });
+      }
+      return Response.json({
+        available_disbursement_methods: [
+          { total: "84.50", type: "wire_transfer" },
+          { total: "94.50", type: "ach" },
+        ],
+        saved_disbursement_methods: this.banks,
+        selected_disbursement_method: broker.bank ? { id: broker.bank } : null,
+      });
+    }
     if (part === "timeline-entries") return Response.json((this.notes.get(id!) ?? []).map((notes) => ({ notes, date_added: new Date() })));
     if (method === "GET") return Response.json(deal);
     if (as && !this.approved) return Response.json({ error: "Partner account not authorized to perform actions on behalf of customers" }, { status: 403 });
@@ -67,7 +84,7 @@ export class FakeEscrowCom {
       currency: String(body.currency),
       is_cancelled: true,
       is_draft: true,
-      parties: (body.parties as Json[]).map((p) => ({ ...p, customer: me(p.customer), verification_required: true, disbursement_method_selected: p.role === "seller" ? false : undefined })),
+      parties: (body.parties as Json[]).map((p) => ({ ...p, customer: me(p.customer), verification_required: true, disbursement_method_selected: p.role === "buyer" ? undefined : false })),
       items: (body.items as Item[]).map((i) => ({
         ...i,
         fees: i.type.endsWith("_fee") ? [] : (i.fees ?? []).map((f) => ({ ...f, amount: (50 * Number(f.split)).toFixed(2) })),
@@ -106,7 +123,8 @@ export class FakeEscrowCom {
   open(ref: string) {
     const deal = this.deals.get(ref)!;
     deal.is_cancelled = null;
-    for (const p of deal.parties) if (p.role === "seller") Object.assign(p, { disbursement_method_selected: true, verification_required: false });
+    for (const p of deal.parties) p.verification_required = undefined;
+    deal.parties.find((p) => p.role === "seller")!.disbursement_method_selected = true;
     for (const p of deal.parties) p.next_step = `https://www.escrow-sandbox.com/agree?tid=${ref}&token=${String(p.role)}`;
   }
 

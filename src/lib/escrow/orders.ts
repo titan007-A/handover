@@ -328,6 +328,28 @@ export async function startHeldCheck(orderId: string) {
   });
 }
 
+// The payment is on its way, but Escrow.com wants something from this person before it clears.
+export async function askForDetails(orderId: string, userId: string) {
+  return change(async (tx, tell) => {
+    const order = await lock(tx, orderId);
+    if (order.status !== "awaiting_payment") return;
+    const [asked] = await tx
+      .select({ id: orderEvents.id })
+      .from(orderEvents)
+      .where(and(eq(orderEvents.orderId, orderId), eq(orderEvents.kind, "held_details"), eq(orderEvents.actorId, userId)));
+    if (asked) return;
+    await log(tx, orderId, userId, "held_details");
+    tell(userId, {
+      title: "Escrow.com needs something from you",
+      body: userId === order.buyerId
+        ? "Your payment is on its way, but it only clears once you have confirmed who you are on Escrow.com. Sign in there with the email of your Handover account."
+        : "The buyer's payment is on its way, but it only clears once you have confirmed who you are and chosen a bank account on Escrow.com. Sign in there with the email of your Handover account.",
+      href: orderLink(order),
+      email: true,
+    });
+  });
+}
+
 // Before payment either side can walk away. After payment the buyer can cancel only if the
 // seller missed the handover deadline.
 export function canCancel(order: Order, userId: string) {

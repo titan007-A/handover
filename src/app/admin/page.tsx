@@ -1,9 +1,10 @@
 import { count, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
-import { ledger, listings, orders, payouts, reports, users } from "@/db/schema";
+import { ledger, listings, orders, payments, payouts, reports, users } from "@/db/schema";
 import { Notice } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
+import { feeWaiting } from "@/lib/escrow/held";
 import { ACTIVE } from "@/lib/escrow/orders";
 import { formatUsd } from "@/lib/money";
 import s from "@/app/account/account.module.css";
@@ -13,13 +14,14 @@ export const metadata = { title: "Admin" };
 export default async function AdminHome() {
   await requireAdmin();
   const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
-  const [queue, active, disputed, payoutsDue, openReports, members] = await Promise.all([
+  const [queue, active, disputed, payoutsDue, openReports, members, feesWaiting] = await Promise.all([
     n(db.select({ n: count() }).from(listings).where(eq(listings.status, "pending"))),
     n(db.select({ n: count() }).from(orders).where(inArray(orders.status, ACTIVE))),
     n(db.select({ n: count() }).from(orders).where(eq(orders.status, "disputed"))),
     n(db.select({ n: count() }).from(payouts).where(eq(payouts.status, "requested"))),
     n(db.select({ n: count() }).from(reports).where(eq(reports.status, "open"))),
     n(db.select({ n: count() }).from(users)),
+    n(db.select({ n: count() }).from(payments).where(feeWaiting)),
   ]);
   const balances = await db
     .select({ account: ledger.account, total: sql<string>`sum(${ledger.amountCents})` })
@@ -48,6 +50,11 @@ export default async function AdminHome() {
         <Notice tone="err">The ledger is off by {formatUsd(off)}. Stop payouts and check the audit log.</Notice>
       ) : (
         <Notice tone="ok">Books balance. Seller wallets hold {formatUsd(balance("wallet"))}; {formatUsd(balance("payouts"))} is waiting to be paid out.</Notice>
+      )}
+      {feesWaiting > 0 && (
+        <Notice tone="err">
+          Escrow.com is keeping our fee on {feesWaiting} {feesWaiting === 1 ? "deal" : "deals"} because it has no bank account to send it to. Save one in our Escrow.com account; the rest happens by itself.
+        </Notice>
       )}
       <div className={s.stats}>
         {tiles.map(([label, value, href]) => (

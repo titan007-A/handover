@@ -47,7 +47,7 @@ export default function FeesPage() {
 
       <section>
         <h2>Deals through Escrow.com</h2>
-        <p>Escrow.com charges its own fee on top of ours, paid by the same side. It is shown on its checkout before anyone pays, and its own rules decide whether it comes back with a refund.</p>
+        <p>Escrow.com charges its own fee on top of ours, paid by the same side. It is shown on its checkout before anyone pays, and its own rules decide whether it comes back with a refund. It may ask the buyer and the seller for an ID before the payment clears.</p>
       </section>
 
       <section>

@@ -41,6 +41,7 @@ const EVENT_TEXT: Record<string, string> = {
   credentials_viewed: "Buyer opened the login details",
   handed_over: "Seller marked the handover done",
   confirmed: "Buyer confirmed; seller paid",
+  held_details: "Escrow.com asked for more details",
   held_received: "Buyer marked the account as received",
   held_released: "Buyer accepted; Escrow.com pays the seller",
   held_refunded: "Escrow.com is refunding the buyer",
@@ -267,7 +268,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           {st === "completed" && (
             <Panel title="Done">
               <div className={s.stack}>
-                <p>{isBuyer ? "The account is yours and the seller has been paid." : held ? "The buyer accepted. Escrow.com sends the money to the bank account you chose there." : `${formatUsd(order.sellerNetCents)} was added to your wallet.`}</p>
+                <p>{isBuyer ? `The account is yours. ${held ? "Escrow.com is paying the seller." : "The seller has been paid."}` : held ? "The buyer accepted. Escrow.com sends the money to the bank account you chose there." : `${formatUsd(order.sellerNetCents)} was added to your wallet.`}</p>
                 {openDispute?.decisionNote && <Notice tone="info">Dispute decision: {openDispute.decisionNote}</Notice>}
                 {myReview ? <Notice tone="ok">You left a {myReview.rating}★ review.</Notice> : <ReviewForm id={order.publicId} about={other} />}
               </div>

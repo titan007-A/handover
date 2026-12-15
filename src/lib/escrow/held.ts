@@ -1,12 +1,13 @@
-import { and, asc, eq, inArray, lt, or } from "drizzle-orm";
+import { and, asc, eq, inArray, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { disputes, orders, payments, users } from "@/db/schema";
 import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
-import { actFor, cancelDeal, EscrowComError, fetchDeal, type Deal } from "@/lib/payments/escrowcom";
+import { actFor, cancelDeal, chooseFeeBank, EscrowComError, fetchDeal, type Deal } from "@/lib/payments/escrowcom";
 import { provider } from "@/lib/payments";
 import {
   ACTIVE,
+  askForDetails,
   cancelOrder,
   canCancel,
   closeHeld,
@@ -68,6 +69,10 @@ async function follow(payment: Payment, deal: Deal) {
   }
 
   if (!heldElsewhere(order) || !ACTIVE.includes(order.status)) return;
+  if (order.status === "awaiting_payment" && deal.paymentSent && !gone) {
+    if (deal.buyer.needsDetails) await askForDetails(order.id, order.buyerId);
+    if (deal.seller.needsDetails || !deal.bankChosen) await askForDetails(order.id, order.sellerId);
+  }
   if (gone) return closeHeld(order.id, "returned");
   if (deal.accepted) return closeHeld(order.id, "accepted");
   if (deal.shipped && (order.status === "funded" || order.status === "transferring")) order = await markHandedOver(order.id, order.sellerId);
@@ -76,6 +81,24 @@ async function follow(payment: Payment, deal: Deal) {
     await openDispute(order.id, order.buyerId, "Rejected on Escrow.com", "The buyer rejected the account on Escrow.com.");
   }
 }
+
+// Our fee must not hold up the deal, so a failure here is noted and tried again at the next look.
+async function routeFee(payment: Payment, deal: Deal) {
+  if (deal.feeBankChosen || !deal.secured || deal.rejected || deal.cancelled || deal.returned) return;
+  try {
+    deal.feeBankChosen = await chooseFeeBank(payment.providerRef);
+  } catch (err) {
+    if (!payment.deal?.secured) await audit(null, "escrowcom.fee_bank_failed", payment.orderId, { ref: payment.providerRef, error: String(err).slice(0, 300) });
+  }
+}
+
+// paid deals whose fee has no bank account to go to yet
+export const feeWaiting = and(
+  eq(payments.provider, "escrowcom"),
+  eq(payments.status, "succeeded"),
+  sql`${payments.deal}->>'feeBankChosen' = 'false'`,
+  sql`${payments.deal}->>'rejected' = 'false'`,
+);
 
 export async function syncDeal(ref: string) {
   const [payment] = await db.select().from(payments).where(and(eq(payments.providerRef, ref), eq(payments.provider, "escrowcom")));
@@ -87,6 +110,7 @@ export async function syncDeal(ref: string) {
     // a webhook and a page view can arrive together; the second one finds the work done
     if (!(err instanceof EscrowError)) throw err;
   }
+  await routeFee(payment, deal);
   await db.update(payments).set({ deal, updatedAt: new Date() }).where(eq(payments.id, payment.id));
   return deal;
 }
@@ -166,7 +190,11 @@ export async function sweepHeld(now = new Date()) {
       and(
         eq(payments.provider, "escrowcom"),
         lt(payments.updatedAt, new Date(now.getTime() - SYNC_EVERY_MIN * 60_000)),
-        or(eq(payments.status, "created"), and(eq(payments.status, "succeeded"), inArray(orders.status, ACTIVE))),
+        or(
+          eq(payments.status, "created"),
+          and(eq(payments.status, "succeeded"), inArray(orders.status, ACTIVE)),
+          and(feeWaiting, eq(orders.status, "completed")),
+        ),
       ),
     )
     .orderBy(asc(payments.updatedAt))

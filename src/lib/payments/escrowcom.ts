@@ -92,6 +92,7 @@ export type Deal = {
   buyer: Side;
   seller: Side;
   bankChosen: boolean;
+  feeBankChosen: boolean;
   paymentSent: boolean;
   secured: boolean;
   shipped: boolean;
@@ -120,6 +121,7 @@ export function readDeal(json: unknown, notes: string[] = [], before: Deal | nul
   const party = (role: string) => tx.parties.find((p) => p.role === role);
   const buyer = party("buyer");
   const seller = party("seller");
+  const broker = party("broker");
   const goods = tx.items.filter((i) => !i.type.endsWith("_fee"));
   const said = (what: RegExp) => notes.some((n) => what.test(n));
   const rejected = goods.length === 0 && said(REJECTED);
@@ -152,6 +154,7 @@ export function readDeal(json: unknown, notes: string[] = [], before: Deal | nul
       buyer: { ...side(buyer), feeCents: before?.buyer.feeCents ?? 0 },
       seller: { ...side(seller), feeCents: before?.seller.feeCents ?? 0 },
       bankChosen: Boolean(seller.disbursement_method_selected),
+      feeBankChosen: Boolean(broker?.disbursement_method_selected),
       paymentSent: true,
       secured: true,
       shipped: true,
@@ -173,6 +176,7 @@ export function readDeal(json: unknown, notes: string[] = [], before: Deal | nul
     buyer: side(buyer),
     seller: side(seller),
     bankChosen: Boolean(seller.disbursement_method_selected),
+    feeBankChosen: Boolean(broker?.disbursement_method_selected),
     paymentSent: paid("payment_sent") || paid("payment_received"),
     secured: paid("secured"),
     shipped: all("shipped"),
@@ -206,6 +210,27 @@ export async function cancelDeal(ref: string, reason: string) {
   }
 }
 
+const banksSchema = z.object({
+  available_disbursement_methods: z.array(z.object({ type: z.string(), total: cents })),
+  saved_disbursement_methods: z.array(z.object({ id: z.number().int(), type: z.string(), currency: z.string(), is_default: flag })),
+  selected_disbursement_method: z.unknown(),
+});
+
+// Escrow.com keeps our fee until we say which of our saved bank accounts it goes to, deal by
+// deal. Answers false while the account has no bank that fits.
+export async function chooseFeeBank(ref: string) {
+  const path = `${TRANSACTION}/${encodeURIComponent(ref)}/disbursement_methods`;
+  const banks = banksSchema.parse(await call("GET", path));
+  if (banks.selected_disbursement_method) return true;
+  const arrives = new Map(banks.available_disbursement_methods.map((m) => [m.type, m.total]));
+  const [best] = banks.saved_disbursement_methods
+    .filter((b) => b.currency.toLowerCase() === "usd" && arrives.has(b.type))
+    .sort((a, b) => Number(b.is_default ?? false) - Number(a.is_default ?? false) || arrives.get(b.type)! - arrives.get(a.type)!);
+  if (!best) return false;
+  await call("POST", path, { id: best.id });
+  return true;
+}
+
 // Only accounts Escrow.com has approved as partners may act for a buyer or seller. Everyone
 // else gets a refusal here, and the person does the step themselves on escrow.com.
 export async function actFor(ref: string, email: string, action: "ship" | "reject") {
@@ -232,7 +257,7 @@ async function openCheckout(reference: string) {
 export const escrowcomProvider: PaymentProvider = {
   name: "escrowcom",
   label: "Escrow.com",
-  note: "A licensed escrow company holds the money until you accept the account. Bank transfer, card or PayPal, depending on the deal. Its own fee is shown before you pay.",
+  note: "A licensed escrow company holds the money until you accept the account. Bank transfer, card or PayPal, depending on the deal. Its own fee is shown before you pay, and it may ask for an ID.",
 
   async checkout(order, { title, url, buyerEmail, sellerEmail }) {
     const open = await openCheckout(order.publicId);

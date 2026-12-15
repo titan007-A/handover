@@ -2,8 +2,8 @@ import { eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/webhooks/escrowcom/route";
 import { db } from "@/db";
-import { auditLog, disputes, ledger, listings, orders, payments } from "@/db/schema";
-import { cancelHeld, decideHeldDispute, heldPayment, stepThere, sweepHeld, syncDeal } from "@/lib/escrow/held";
+import { auditLog, disputes, ledger, listings, notifications, orders, payments } from "@/db/schema";
+import { cancelHeld, decideHeldDispute, feeWaiting, heldPayment, stepThere, sweepHeld, syncDeal } from "@/lib/escrow/held";
 import { accountBalance, walletBalance } from "@/lib/escrow/ledger";
 import { beginHeldCheckout, confirmReceived, createOrder, EscrowError, markPaid, openDispute, resolveDispute, startHandover, sweep, markHandedOver } from "@/lib/escrow/orders";
 import { providers } from "@/lib/payments";
@@ -95,6 +95,21 @@ describe("paying at Escrow.com", () => {
     escrow.revert(ref);
     await syncDeal(ref);
     expect((await orderNow(order.id)).status).toBe("cancelled");
+  });
+
+  it("tells each side once what Escrow.com still needs from them", async () => {
+    const { buyer, seller, order, ref } = await checkout();
+    const asked = async (userId: string) =>
+      (await db.select().from(notifications).where(eq(notifications.userId, userId))).filter((n) => n.title === "Escrow.com needs something from you").length;
+    await syncDeal(ref);
+    expect(await asked(buyer.id)).toBe(0);
+
+    escrow.send(ref);
+    await syncDeal(ref);
+    await syncDeal(ref);
+    expect(await asked(buyer.id)).toBe(1);
+    expect(await asked(seller.id)).toBe(1);
+    expect((await paymentNow(order.id)).deal!.buyer.needsDetails).toBe(true);
   });
 
   it("gives the buyer longer to pay", async () => {
@@ -197,6 +212,68 @@ describe("a deal held by Escrow.com", () => {
     expect(await stepThere(await orderNow(order.id), seller.id, "ship")).toBe(true);
     expect((await paymentNow(order.id)).deal!.shipped).toBe(true);
     expect(escrow.calls).toContain(`PATCH /2017-09-01/transaction/${ref} ship as ${seller.email}`);
+  });
+});
+
+describe("our fee", () => {
+  const ach = { id: 11, type: "ach", currency: "usd", is_default: false };
+  const wire = { id: 12, type: "wire_transfer", currency: "usd", is_default: false };
+  const euro = { id: 13, type: "ach", currency: "euro", is_default: true };
+  const bankOf = (ref: string) => escrow.deals.get(ref)!.parties.find((p) => p.role === "broker")!.bank;
+  const waiting = async () => (await db.select().from(payments).where(feeWaiting)).length;
+
+  it("goes to the bank account that costs least, once the payment is held", async () => {
+    escrow.banks = [euro, wire, ach];
+    const { ref } = await checkout();
+    await syncDeal(ref);
+    expect(bankOf(ref)).toBeUndefined();
+    escrow.pay(ref);
+    await syncDeal(ref);
+    await syncDeal(ref);
+    expect(bankOf(ref)).toBe(11);
+    expect(await waiting()).toBe(0);
+    expect(escrow.calls.filter((c) => c.startsWith("POST") && c.endsWith("disbursement_methods"))).toHaveLength(1);
+  });
+
+  it("goes to the default account when there is one", async () => {
+    escrow.banks = [ach, { ...wire, is_default: true }];
+    const { ref } = await paid();
+    expect(bankOf(ref)).toBe(12);
+  });
+
+  it("waits for a bank account without holding up the deal, even after the deal is over", async () => {
+    escrow.banks = [euro];
+    const { order, ref } = await handedOver();
+    expect(await waiting()).toBe(1);
+    escrow.set(ref, { shipped: true, received: true, accepted: true });
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("completed");
+    expect(await waiting()).toBe(1);
+
+    escrow.banks = [ach];
+    await db.update(payments).set({ updatedAt: hoursAgo(1) });
+    await sweepHeld();
+    expect(bankOf(ref)).toBe(11);
+    expect(await waiting()).toBe(0);
+  });
+
+  it("is not chased when the buyer gets the money back", async () => {
+    const { order, ref } = await handedOver();
+    escrow.reject(ref);
+    await syncDeal(ref);
+    expect(await waiting()).toBe(0);
+    escrow.note(ref, "Seller accepts the returned general merchandise.");
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("refunded");
+    expect(await waiting()).toBe(0);
+  });
+
+  it("stops being chased when a paid deal is called back", async () => {
+    const { order, ref } = await paid();
+    escrow.revert(ref);
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("refunded");
+    expect(await waiting()).toBe(0);
   });
 });
 
