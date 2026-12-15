@@ -1,11 +1,13 @@
 "use client";
 
+import Form from "next/form";
 import { inputClass } from "@/components/ui";
 import { SORTS, type Sort } from "@/lib/search/parse";
+import s from "./market.module.css";
 
 export function SortSelect({ action, value, hidden }: { action: string; value: Sort; hidden: Record<string, string> }) {
   return (
-    <form action={action} method="get">
+    <Form action={action}>
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -13,8 +15,7 @@ export function SortSelect({ action, value, hidden }: { action: string; value: S
       <select
         id="sort"
         name="sort"
-        className={inputClass}
-        style={{ minHeight: 40, fontSize: "0.9rem", width: "auto" }}
+        className={`${inputClass} ${s.sort}`}
         defaultValue={value}
         onChange={(e) => e.currentTarget.form?.requestSubmit()}
       >
@@ -25,6 +26,6 @@ export function SortSelect({ action, value, hidden }: { action: string; value: S
       <noscript>
         <button type="submit">Sort</button>
       </noscript>
-    </form>
+    </Form>
   );
 }

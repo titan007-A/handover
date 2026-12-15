@@ -1,3 +1,4 @@
+import Form from "next/form";
 import Link from "next/link";
 import type { Platform } from "@/db/schema";
 import { Button, LinkButton, Notice, inputClass } from "@/components/ui";
@@ -85,13 +86,13 @@ export async function MarketPage({ params, platform }: { params: Params; platfor
 
   return (
     <>
-      <section className={`${s.top} ${platform ? s[platform] : ""}`}>
+      <section className={`jewel ${s.top}`} data-stone={platform} data-glow>
         <div className="wrap">
           <p className="kicker">Marketplace{platform ? ` · ${platformLabel(platform)}` : ""}</p>
           <h1>{intro.title}</h1>
           <p>{intro.text}</p>
           <div className={s.searchRow}>
-            <SearchBox action={base} defaultValue={textOf(q)} hidden={forSearch} />
+            <SearchBox key={textOf(q)} action={base} defaultValue={textOf(q)} hidden={forSearch} />
             <p className={s.hint}>
               Try <code>fitness followers:&gt;50k</code> <code>price:&lt;2000</code> <code>monetized</code> <code>&quot;street food&quot;</code> <code>-crypto</code>
             </p>
@@ -108,11 +109,11 @@ export async function MarketPage({ params, platform }: { params: Params; platfor
           <label htmlFor="filters-open" className={s.filterToggle}>
             Filters{chips.length ? ` (${chips.length})` : ""}
           </label>
-          <SortSelect action={base} value={q.sort} hidden={forSort} />
+          <SortSelect key={q.sort} action={base} value={q.sort} hidden={forSort} />
         </div>
 
         <aside className={s.panel} aria-label="Filters">
-          <form action={base} method="get">
+          <Form key={toParams(q).toString()} action={base}>
             {textOf(q) && <input type="hidden" name="q" value={textOf(q)} />}
             {q.sort !== "best" && <input type="hidden" name="sort" value={q.sort} />}
 
@@ -194,7 +195,7 @@ export async function MarketPage({ params, platform }: { params: Params; platfor
               <Button type="submit" variant="primary" size="small">Show results</Button>
               <LinkButton href={base} size="small" variant="ghost">Clear</LinkButton>
             </div>
-          </form>
+          </Form>
         </aside>
 
         <section className={s.results} aria-label="Results">

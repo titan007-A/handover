@@ -1,7 +1,8 @@
 "use client";
 
+import Form from "next/form";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import s from "./market.module.css";
 
 type Suggestion = { kind: "word" | "listing"; label: string; href?: string };
@@ -13,7 +14,6 @@ export function SearchBox({ action, defaultValue, hidden }: { action: string; de
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
   const [open, setOpen] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
 
   const term = value.split(/\s+/).pop() ?? "";
   const wantsSuggestions = term.length >= 2 && !term.includes(":");
@@ -52,7 +52,7 @@ export function SearchBox({ action, defaultValue, hidden }: { action: string; de
   const showList = open && wantsSuggestions && items.length > 0;
 
   return (
-    <form ref={formRef} action={action} method="get" role="search" className={s.search}>
+    <Form action={action} role="search" className={s.search} onSubmit={() => setOpen(false)}>
       {Object.entries(hidden).map(([k, v]) => (
         <input key={k} type="hidden" name={k} value={v} />
       ))}
@@ -108,6 +108,6 @@ export function SearchBox({ action, defaultValue, hidden }: { action: string; de
           ))}
         </ul>
       )}
-    </form>
+    </Form>
   );
 }
