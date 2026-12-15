@@ -123,13 +123,18 @@ Postgres does the work, no extra service to run.
 
 - Mobile first: designed at 375 px, then widened. Filters open as a bottom sheet on phones
   and a sidebar on desktop. Listing pages keep the price and the buy button in a sticky bar.
-- Brutalist, but for a money product: hard 2px ink borders, square corners, flat colour
-  fields, offset shadows only on things you can press, numbers in a monospace face, a strict
-  8px grid.
-- Colour: ink `#0E0E10`, paper `#F6F7F9`, ultramarine `#3B2CF6` for actions and the hero,
-  pastel fields per platform (rose for Instagram, coral-red for YouTube, mint for TikTok),
-  jade `#0A7F55` for money and verified states. No neon, no beige.
-- Type: Archivo (wide cut for headings, normal for text), JetBrains Mono for figures.
+- Quiet and expensive rather than loud: deep colour fields, hairline borders, soft shadows,
+  rounded cards, and one signature drawing (the engraved rosette from banknotes, for money
+  that is kept safe).
+- Colour: emerald `#0B6049` for actions, night green `#07291F` for the hero and footer,
+  champagne `#EAD9A8` as the accent on dark. Each platform is a gemstone: ruby for Instagram,
+  garnet for YouTube, sapphire for TikTok. No neon, no cream backgrounds.
+- Type: Bodoni Moda for headings and large figures, in a sturdier optical size wherever it is
+  small; Hanken Grotesk for everything else.
+- Motion: cards lean towards the mouse, main buttons are pulled by it, light follows it across
+  coloured surfaces, blocks slide in on scroll, a line and a seal show while a page loads, and
+  the home page opens with a short drawing once per visit. All of it is off for people who ask
+  their system for less motion, and nothing depends on it.
 - Hand-written CSS with tokens in `src/styles/tokens.css`; no UI kit.
 
 ## 5. Stack
