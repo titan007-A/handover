@@ -46,7 +46,9 @@ const asAgreed = (deal: Deal, order: Order) =>
 
 async function follow(payment: Payment, deal: Deal) {
   const ref = payment.providerRef;
-  const gone = deal.cancelled || deal.returned;
+  // a deal cancelled after the buyer paid goes back to looking like a new one
+  const reverted = deal.draft && (payment.status === "succeeded" || Boolean(payment.deal?.paymentSent));
+  const gone = deal.cancelled || deal.returned || reverted;
   const unpaid = payment.status === "created" || payment.status === "failed";
   let order = await orderById(payment.orderId);
 

@@ -58,7 +58,7 @@ export class FakeEscrowCom {
       currency: String(body.currency),
       is_cancelled: true,
       is_draft: true,
-      parties: (body.parties as Json[]).map((p) => ({ ...p, customer: me(p.customer) })),
+      parties: (body.parties as Json[]).map((p) => ({ ...p, customer: me(p.customer), verification_required: true, disbursement_method_selected: p.role === "seller" ? false : undefined })),
       items: (body.items as Item[]).map((i) => ({
         ...i,
         fees: i.type.endsWith("_fee") ? [] : (i.fees ?? []).map((f) => ({ ...f, amount: (50 * Number(f.split)).toFixed(2) })),
@@ -70,11 +70,24 @@ export class FakeEscrowCom {
     return deal;
   }
 
-  // the buyer went through the checkout on escrow.com
+  // the buyer said the payment is on its way; the real API keeps calling this a draft
+  send(ref: string) {
+    const deal = this.deals.get(ref)!;
+    deal.is_cancelled = null;
+    for (const s of this.item(deal).schedule) s.status = { payment_sent: true };
+  }
+
+  // what a deal looks like when it is cancelled after that
+  revert(ref: string) {
+    Object.assign(this.deals.get(ref)!, { is_cancelled: true, is_draft: true });
+    for (const s of this.item(this.deals.get(ref)!).schedule) s.status = {};
+  }
+
   open(ref: string) {
     const deal = this.deals.get(ref)!;
     delete deal.is_draft;
     deal.is_cancelled = null;
+    for (const p of deal.parties) if (p.role === "seller") Object.assign(p, { disbursement_method_selected: true, verification_required: false });
     for (const p of deal.parties) p.next_step = `https://www.escrow-sandbox.com/agree?tid=${ref}&token=${String(p.role)}`;
   }
 

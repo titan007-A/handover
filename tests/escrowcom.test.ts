@@ -73,10 +73,28 @@ describe("paying at Escrow.com", () => {
     expect(escrow.deals.size).toBe(1);
   });
 
+  it("never ties one deal to two orders", async () => {
+    const { ref } = await checkout();
+    const seller = await makeUser();
+    const other = await createOrder((await makeListing(seller.id)).id, (await makeUser()).id);
+    await expect(beginHeldCheckout(other.id, ref)).rejects.toThrow(/another order/);
+  });
+
   it("does not take a draft for a cancelled deal", async () => {
     const { order, ref } = await checkout();
     await syncDeal(ref);
     expect((await orderNow(order.id)).status).toBe("awaiting_payment");
+  });
+
+  it("notices when a sent payment is called back", async () => {
+    const { order, ref } = await checkout();
+    escrow.send(ref);
+    await syncDeal(ref);
+    expect((await paymentNow(order.id)).deal).toMatchObject({ paymentSent: true, secured: false, bankChosen: false });
+    expect((await orderNow(order.id)).status).toBe("awaiting_payment");
+    escrow.revert(ref);
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("cancelled");
   });
 
   it("gives the buyer longer to pay", async () => {
@@ -178,6 +196,13 @@ describe("ending a deal early", () => {
     expect(await db.select().from(ledger)).toHaveLength(0);
   });
 
+  it("refunds a paid deal that was cancelled on escrow.com", async () => {
+    const { order, ref } = await paid();
+    escrow.revert(ref);
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("refunded");
+  });
+
   it("sends back a payment that arrives for a closed order", async () => {
     const { buyer, order, ref } = await checkout();
     await cancelHeld(await orderNow(order.id), buyer.id);
@@ -248,13 +273,13 @@ describe("timers", () => {
   it("closes an unpaid deal, but not while a transfer is on its way", async () => {
     const { order, ref } = await checkout();
     await db.update(orders).set({ paymentDueAt: hoursAgo(1) }).where(eq(orders.id, order.id));
-    escrow.open(ref);
-    escrow.deals.get(ref)!.items[0]!.schedule[0]!.status = { payment_sent: true };
+    escrow.send(ref);
     await stale(order.id);
     await sweep();
     await sweepHeld();
     expect((await orderNow(order.id)).status).toBe("awaiting_payment");
 
+    escrow.open(ref);
     escrow.deals.get(ref)!.items[0]!.schedule[0]!.status = {};
     await stale(order.id);
     await sweepHeld();

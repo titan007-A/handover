@@ -106,18 +106,16 @@ export async function beginHeldCheckout(orderId: string, providerRef: string) {
   return change(async (tx, tell) => {
     const order = await lock(tx, orderId);
     expect(order, "awaiting_payment");
-    const fresh = await tx
-      .insert(payments)
-      .values({ orderId, provider: "escrowcom", providerRef, amountCents: order.buyerTotalCents })
-      .onConflictDoNothing()
-      .returning();
-    if (fresh.length === 0) return order;
+    const [known] = await tx.select().from(payments).where(eq(payments.providerRef, providerRef));
+    if (known && known.orderId !== orderId) throw new EscrowError("This Escrow.com deal belongs to another order.");
+    if (known) return order;
+    await tx.insert(payments).values({ orderId, provider: "escrowcom", providerRef, amountCents: order.buyerTotalCents });
     const due = hoursFromNow(HELD_PAYMENT_WINDOW_H);
     const next = await setStatus(tx, order, "awaiting_payment", { provider: "escrowcom", paymentDueAt: due > order.paymentDueAt ? due : order.paymentDueAt });
     await log(tx, orderId, order.buyerId, "checkout_opened");
     tell(order.sellerId, {
       title: "The buyer is paying through Escrow.com",
-      body: "Escrow.com holds the money and pays you directly. Sign in there with the email of your Handover account, confirm who you are and choose your bank account, so you are paid without delay.",
+      body: "Escrow.com holds the money and pays you directly. Sign in there with the email of your Handover account, fill in your details and choose your bank account. The payment only clears once you have.",
       href: orderLink(order),
       email: true,
     });

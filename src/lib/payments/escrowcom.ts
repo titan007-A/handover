@@ -6,7 +6,8 @@ import type { PaymentProvider } from "./types";
 // get our fee from it. https://www.escrow.com/api/docs
 export const CHECK_DAYS = 3;
 
-const api = () => env().ESCROW_API_URL ?? (isSandbox() ? "https://api.escrow-sandbox.com" : "https://api.escrow.com");
+const host = () => (isSandbox() ? "escrow-sandbox.com" : "escrow.com");
+const api = () => env().ESCROW_API_URL ?? `https://api.${host()}`;
 const PAY = "/integration/pay/2018-03-31";
 const TRANSACTION = "/2017-09-01/transaction";
 
@@ -29,7 +30,8 @@ async function call(method: "GET" | "POST" | "PATCH", path: string, body?: unkno
       ...(asCustomer && { "as-customer": asCustomer }),
     },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(10_000),
+    // opening a deal can take them well over ten seconds
+    signal: AbortSignal.timeout(method === "GET" ? 10_000 : 25_000),
     cache: "no-store",
   }).catch((err: unknown) => {
     throw new EscrowComError(0, String(err));
@@ -52,7 +54,16 @@ const transactionSchema = z.object({
   currency: z.string(),
   is_cancelled: flag,
   is_draft: flag,
-  parties: z.array(z.object({ role: z.string(), customer: z.string(), agreed: flag, next_step: z.string().nullish() })),
+  parties: z.array(
+    z.object({
+      role: z.string(),
+      customer: z.string(),
+      agreed: flag,
+      next_step: z.string().nullish(),
+      verification_required: flag,
+      disbursement_method_selected: flag,
+    }),
+  ),
   items: z.array(
     z.object({
       type: z.string(),
@@ -71,7 +82,7 @@ const transactionSchema = z.object({
   ),
 });
 
-type Side = { agreed: boolean; link: string | null; feeCents: number };
+type Side = { agreed: boolean; needsDetails: boolean; link: string; feeCents: number };
 
 export type Deal = {
   reference: string | null;
@@ -80,6 +91,7 @@ export type Deal = {
   sellerGetsCents: number;
   buyer: Side;
   seller: Side;
+  bankChosen: boolean;
   paymentSent: boolean;
   secured: boolean;
   shipped: boolean;
@@ -93,7 +105,9 @@ export type Deal = {
 };
 
 // next_step signs its reader in as that party, so each side may only ever see their own.
-const safeLink = (url: string | null | undefined) => (url && /^https:\/\/([\w-]+\.)*escrow(-sandbox)?\.com\//.test(url) ? url : null);
+// The page without a token asks them to sign in.
+const link = (ref: number, step: string | null | undefined) =>
+  step && /^https:\/\/([\w-]+\.)*escrow(-sandbox)?\.com\//.test(step) ? step : `https://www.${host()}/transaction/${ref}`;
 
 export function readDeal(json: unknown): Deal {
   const tx = transactionSchema.parse(json);
@@ -103,8 +117,8 @@ export function readDeal(json: unknown): Deal {
   const goods = tx.items.filter((i) => !i.type.endsWith("_fee"));
   if (!buyer || !seller || goods.length === 0) throw new Error(`Escrow.com transaction ${tx.id} has no buyer, seller or item`);
 
-  // until the buyer opens the checkout the deal is a draft, which already says it is cancelled
-  const draft = Boolean(tx.is_draft);
+  // until the buyer pays, the deal is a draft that already says it is cancelled
+  const draft = Boolean(tx.is_draft && tx.is_cancelled);
   const is = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const sum = (rows: { amount: number; payer_customer: string }[], payer: string) =>
     rows.reduce((n, r) => (is(r.payer_customer, payer) ? n + r.amount : n), 0);
@@ -114,13 +128,21 @@ export function readDeal(json: unknown): Deal {
   const all = (key: keyof NonNullable<(typeof goods)[number]["status"]>) => goods.every((i) => i.status?.[key]);
   const paid = (key: keyof NonNullable<(typeof price)[number]["status"]>) => price.every((p) => p.status?.[key]);
 
+  const side = (p: typeof buyer): Side => ({
+    agreed: Boolean(p.agreed) && !draft,
+    needsDetails: Boolean(p.verification_required),
+    link: link(tx.id, p.next_step),
+    feeCents: sum(fees, p.customer),
+  });
+
   return {
     reference: tx.reference ?? null,
     currency: tx.currency.toLowerCase(),
     buyerPaysCents: sum(lines, buyer.customer),
     sellerGetsCents: price.reduce((n, p) => n + p.amount, 0) - sum(lines, seller.customer),
-    buyer: { agreed: Boolean(buyer.agreed) && !draft, link: safeLink(buyer.next_step), feeCents: sum(fees, buyer.customer) },
-    seller: { agreed: Boolean(seller.agreed) && !draft, link: safeLink(seller.next_step), feeCents: sum(fees, seller.customer) },
+    buyer: side(buyer),
+    seller: side(seller),
+    bankChosen: Boolean(seller.disbursement_method_selected),
     paymentSent: paid("payment_sent") || paid("payment_received"),
     secured: paid("secured"),
     shipped: all("shipped"),
