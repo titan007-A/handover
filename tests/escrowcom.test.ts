@@ -145,9 +145,42 @@ describe("a deal held by Escrow.com", () => {
     await syncDeal(ref);
     expect((await orderNow(order.id)).inspectionEndsAt).toEqual(checking.inspectionEndsAt);
 
-    escrow.set(ref, { rejected: true });
+    escrow.reject(ref);
     await syncDeal(ref);
     expect((await orderNow(order.id)).status).toBe("disputed");
+  });
+
+  it("keeps what it knew about a rejected deal and refunds once the seller takes it back", async () => {
+    const { order, ref } = await handedOver();
+    escrow.reject(ref);
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("disputed");
+    expect((await paymentNow(order.id)).deal).toMatchObject({ rejected: true, returned: false, buyerPaysCents: order.buyerTotalCents, buyer: { feeCents: 5000 } });
+
+    escrow.note(ref, "Seller rejects the returned general merchandise.");
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("disputed");
+    expect((await paymentNow(order.id)).deal!.arbitration).toBe(true);
+
+    escrow.note(ref, "Seller accepts the returned general merchandise.");
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("refunded");
+    expect(await db.select().from(ledger)).toHaveLength(0);
+  });
+
+  it("does not guess when the items are missing for another reason", async () => {
+    const { order, ref } = await handedOver();
+    escrow.deals.get(ref)!.items = [];
+    await expect(syncDeal(ref)).rejects.toThrow(/no buyer, seller or item/);
+    expect((await orderNow(order.id)).status).toBe("inspecting");
+  });
+
+  it("goes back on sale when it was paid and cancelled before we looked", async () => {
+    const { order, ref } = await checkout();
+    escrow.pay(ref);
+    escrow.revert(ref);
+    await syncDeal(ref);
+    expect((await orderNow(order.id)).status).toBe("cancelled");
   });
 
   it("is not released by our own timer", async () => {
@@ -245,6 +278,15 @@ describe("disputes", () => {
     expect(escrow.deals.get(ref)).toMatchObject({ is_cancelled: true });
     const [row] = await db.select().from(disputes).where(eq(disputes.orderId, order.id));
     expect(row).toMatchObject({ status: "resolved", outcome: "refund", decisionNote: "The followers were bought." });
+  });
+
+  it("refunds a deal the buyer rejected on escrow.com", async () => {
+    const { order, ref } = await handedOver();
+    escrow.reject(ref);
+    await syncDeal(ref);
+    await decideHeldDispute(await orderNow(order.id), (await makeUser("admin")).id, "refund", "Not the account that was listed.");
+    expect((await orderNow(order.id)).status).toBe("refunded");
+    expect(escrow.deals.get(ref)).toMatchObject({ is_cancelled: true });
   });
 
   it("waits for the buyer when the seller is right", async () => {

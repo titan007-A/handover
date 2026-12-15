@@ -29,7 +29,7 @@ export function DecideDispute({ id, total, held }: { id: string; total: string; 
       </Field>
       {held && (
         <p className="muted">
-          Escrow.com holds this money. A refund cancels the deal there. Siding with the seller only records the decision: the seller is paid when the buyer accepts or the check period ends.
+          Escrow.com holds this money. A refund cancels the deal there. Siding with the seller only records the decision: the seller is paid when the buyer accepts or the check period ends. If the buyer already rejected it there, Escrow.com decides who is paid.
         </p>
       )}
       {outcome === "split" && <Field label="Buyer gets back (USD)" name="share" inputMode="decimal" error={state.errors?.share} />}

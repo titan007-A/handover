@@ -8,6 +8,7 @@ export const BROKER = "broker@handover.test";
 
 export class FakeEscrowCom {
   deals = new Map<string, Transaction>();
+  notes = new Map<string, string[]>();
   calls: string[] = [];
   down = false;
   approved = false;
@@ -28,17 +29,25 @@ export class FakeEscrowCom {
       return found ? this.landing(found) : Response.json({ error: "Transaction with this reference cannot be found" }, { status: 404 });
     }
 
-    const deal = this.deals.get(url.pathname.split("/").pop()!);
+    const [, , , id, part] = url.pathname.split("/");
+    const deal = this.deals.get(id!);
     if (!deal) return Response.json({ error: "Not found" }, { status: 404 });
+    if (part === "timeline-entries") return Response.json((this.notes.get(id!) ?? []).map((notes) => ({ notes, date_added: new Date() })));
     if (method === "GET") return Response.json(deal);
     if (as && !this.approved) return Response.json({ error: "Partner account not authorized to perform actions on behalf of customers" }, { status: 403 });
     if (body.action === "cancel") {
       if (this.refuseCancel || (deal.is_cancelled && !deal.is_draft)) return Response.json({ error: "This transaction can't be cancelled" }, { status: 400 });
-      delete deal.is_draft;
+      if (deal.is_cancelled) {
+        delete deal.is_draft;
+        this.item(deal).status!.canceled = true;
+      } else {
+        this.revert(id!);
+      }
       deal.is_cancelled = true;
-      this.item(deal).status!.canceled = true;
+    } else if (body.action === "ship") {
+      this.item(deal).status!.shipped = true;
     } else {
-      this.item(deal).status![body.action === "ship" ? "shipped" : "rejected"] = true;
+      this.reject(id!);
     }
     return Response.json(deal);
   };
@@ -79,13 +88,23 @@ export class FakeEscrowCom {
 
   // what a deal looks like when it is cancelled after that
   revert(ref: string) {
-    Object.assign(this.deals.get(ref)!, { is_cancelled: true, is_draft: true });
-    for (const s of this.item(this.deals.get(ref)!).schedule) s.status = {};
+    const deal = this.deals.get(ref)!;
+    Object.assign(deal, { is_cancelled: true, is_draft: true });
+    for (const s of deal.items[0]?.schedule ?? []) s.status = { payment_received: Boolean(s.status.payment_received) };
+  }
+
+  // from here on the real API leaves the items out, and only the timeline tells the rest
+  reject(ref: string) {
+    this.deals.get(ref)!.items = [];
+    this.notes.set(ref, ["Buyer received the general merchandise. Inspection period starts", "Buyer rejected the general merchandise."]);
+  }
+
+  note(ref: string, text: string) {
+    this.notes.get(ref)!.push(text);
   }
 
   open(ref: string) {
     const deal = this.deals.get(ref)!;
-    delete deal.is_draft;
     deal.is_cancelled = null;
     for (const p of deal.parties) if (p.role === "seller") Object.assign(p, { disbursement_method_selected: true, verification_required: false });
     for (const p of deal.parties) p.next_step = `https://www.escrow-sandbox.com/agree?tid=${ref}&token=${String(p.role)}`;

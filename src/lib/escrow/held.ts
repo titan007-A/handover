@@ -47,7 +47,7 @@ const asAgreed = (deal: Deal, order: Order) =>
 async function follow(payment: Payment, deal: Deal) {
   const ref = payment.providerRef;
   // a deal cancelled after the buyer paid goes back to looking like a new one
-  const reverted = deal.draft && (payment.status === "succeeded" || Boolean(payment.deal?.paymentSent));
+  const reverted = deal.draft && (payment.status === "succeeded" || deal.paymentSent || Boolean(payment.deal?.paymentSent));
   const gone = deal.cancelled || deal.returned || reverted;
   const unpaid = payment.status === "created" || payment.status === "failed";
   let order = await orderById(payment.orderId);
@@ -80,7 +80,7 @@ async function follow(payment: Payment, deal: Deal) {
 export async function syncDeal(ref: string) {
   const [payment] = await db.select().from(payments).where(and(eq(payments.providerRef, ref), eq(payments.provider, "escrowcom")));
   if (!payment) return null;
-  const deal = await fetchDeal(ref);
+  const deal = await fetchDeal(ref, payment.deal);
   try {
     await follow(payment, deal);
   } catch (err) {

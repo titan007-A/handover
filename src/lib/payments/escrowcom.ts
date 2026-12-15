@@ -109,16 +109,24 @@ export type Deal = {
 const link = (ref: number, step: string | null | undefined) =>
   step && /^https:\/\/([\w-]+\.)*escrow(-sandbox)?\.com\//.test(step) ? step : `https://www.${host()}/transaction/${ref}`;
 
-export function readDeal(json: unknown): Deal {
+const REJECTED = /^buyer rejected/i;
+const RETURNED = /^seller accepts the returned/i;
+const RETURN_REFUSED = /^seller rejects the returned/i;
+
+// After a rejection Escrow.com sends the deal without its items, so what happened next is only
+// in the timeline, and the amounts are the ones we read before.
+export function readDeal(json: unknown, notes: string[] = [], before: Deal | null = null): Deal {
   const tx = transactionSchema.parse(json);
   const party = (role: string) => tx.parties.find((p) => p.role === role);
   const buyer = party("buyer");
   const seller = party("seller");
   const goods = tx.items.filter((i) => !i.type.endsWith("_fee"));
-  if (!buyer || !seller || goods.length === 0) throw new Error(`Escrow.com transaction ${tx.id} has no buyer, seller or item`);
+  const said = (what: RegExp) => notes.some((n) => what.test(n));
+  const rejected = goods.length === 0 && said(REJECTED);
+  if (!buyer || !seller || (goods.length === 0 && !rejected)) throw new Error(`Escrow.com transaction ${tx.id} has no buyer, seller or item`);
 
   // until the buyer pays, the deal is a draft that already says it is cancelled
-  const draft = Boolean(tx.is_draft && tx.is_cancelled);
+  const draft = Boolean(tx.is_draft && tx.is_cancelled) && !rejected;
   const is = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
   const sum = (rows: { amount: number; payer_customer: string }[], payer: string) =>
     rows.reduce((n, r) => (is(r.payer_customer, payer) ? n + r.amount : n), 0);
@@ -134,6 +142,28 @@ export function readDeal(json: unknown): Deal {
     link: link(tx.id, p.next_step),
     feeCents: sum(fees, p.customer),
   });
+
+  if (rejected) {
+    return {
+      reference: tx.reference ?? null,
+      currency: tx.currency.toLowerCase(),
+      buyerPaysCents: before?.buyerPaysCents ?? 0,
+      sellerGetsCents: before?.sellerGetsCents ?? 0,
+      buyer: { ...side(buyer), feeCents: before?.buyer.feeCents ?? 0 },
+      seller: { ...side(seller), feeCents: before?.seller.feeCents ?? 0 },
+      bankChosen: Boolean(seller.disbursement_method_selected),
+      paymentSent: true,
+      secured: true,
+      shipped: true,
+      received: true,
+      accepted: false,
+      rejected: true,
+      arbitration: said(RETURN_REFUSED),
+      returned: said(RETURNED),
+      draft: false,
+      cancelled: Boolean(tx.is_cancelled),
+    };
+  }
 
   return {
     reference: tx.reference ?? null,
@@ -156,7 +186,16 @@ export function readDeal(json: unknown): Deal {
   };
 }
 
-export const fetchDeal = async (ref: string) => readDeal(await call("GET", `${TRANSACTION}/${encodeURIComponent(ref)}`));
+const timelineSchema = z.array(z.object({ notes: z.string() }));
+
+export async function fetchDeal(ref: string, before: Deal | null = null) {
+  const path = `${TRANSACTION}/${encodeURIComponent(ref)}`;
+  const json = await call("GET", path);
+  const { items } = transactionSchema.parse(json);
+  if (items.some((i) => !i.type.endsWith("_fee"))) return readDeal(json);
+  const timeline = timelineSchema.parse(await call("GET", `${path}/timeline-entries`));
+  return readDeal(json, timeline.map((t) => t.notes), before);
+}
 
 export async function cancelDeal(ref: string, reason: string) {
   try {
