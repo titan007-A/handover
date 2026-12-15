@@ -1,31 +1,49 @@
 :root {
-  --ink: #0e0e10;
-  --ink-2: #3a3a42;
-  --ink-3: #6b6b76;
-  --paper: #f6f7f9;
+  --ink: #0d211b;
+  --ink-2: #3b4e47;
+  --ink-3: #55675f;
+  --paper: #f3f7f5;
   --white: #ffffff;
-  --line: var(--ink);
-  --hair: #d9dbe1;
+  --line: #c9d7d0;
+  --hair: #e0e9e4;
+  --edge: #b4cbc0;
 
-  --brand: #3b2cf6;
+  --brand: #0b6049;
   --brand-ink: #ffffff;
-  --brand-deep: #2618c9;
-  --lilac: #dcd8ff;
-  --money: #0a7f55;
-  --mint: #cff3e1;
-  --danger: #c81e3a;
-  --danger-bg: #ffd9df;
+  --brand-deep: #084a38;
+  --brand-lit: #107455;
+  --night: #07291f;
+  --dusk: #0b4a38;
+  --on-night: #cfe3da;
+  --on-night-2: #a9c6ba;
+  --wash: #e2f0ea;
+  --champagne: #ead9a8;
+  --gold: #a5853c;
+  --money: #0b6b4b;
+  --mint: #dbf0e5;
+  --danger: #a81f33;
+  --danger-bg: #fbe5e8;
 
-  --ig: #ffc6dd;
-  --yt: #ffb8b0;
-  --tt: #bdf0e6;
+  /* one gemstone per platform: dark facet, lit facet */
+  --ruby: #74124f;
+  --ruby-lit: #b32c71;
+  --garnet: #7a0f1e;
+  --garnet-lit: #b92b38;
+  --sapphire: #0b2c66;
+  --sapphire-lit: #2562b8;
 
-  --font-sans: var(--font-archivo), system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
+  --font-display: var(--font-bodoni), "Bodoni MT", Georgia, serif;
+  /* Bodoni thins out as it grows; figures and small titles use a sturdier cut */
+  --sturdy: "opsz" 11;
+  --font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --b: 2px;
-  --shadow: 4px 4px 0 var(--ink);
-  --shadow-sm: 3px 3px 0 var(--ink);
+  --r-s: 8px;
+  --r: 14px;
+  --r-l: 22px;
+  --shadow-sm: 0 1px 2px rgb(7 41 31 / 0.06);
+  --shadow: 0 1px 2px rgb(7 41 31 / 0.05), 0 18px 40px -22px rgb(7 41 31 / 0.35);
+  --shadow-lift: 0 2px 4px rgb(7 41 31 / 0.05), 0 30px 56px -26px rgb(7 41 31 / 0.5);
 
   --s1: 4px;
   --s2: 8px;
@@ -38,15 +56,15 @@
   --s9: 96px;
 
   --wrap: 1240px;
-  --gutter: 16px;
-  --header: 60px;
+  --gutter: 18px;
+  --header: 64px;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 @media (min-width: 720px) {
   :root {
     --gutter: 24px;
-    --header: 68px;
+    --header: 74px;
   }
 }
 

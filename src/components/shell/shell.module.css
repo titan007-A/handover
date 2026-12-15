@@ -1,14 +1,14 @@
 .sandbox {
-  background: var(--ink);
-  color: var(--white);
-  font: 500 0.72rem/1.3 var(--font-mono);
-  letter-spacing: 0.04em;
+  background: var(--night);
+  color: var(--on-night);
+  font-size: 0.8rem;
+  line-height: 1.35;
   text-align: center;
   padding: 7px var(--gutter);
 }
 
 .sandbox b {
-  color: var(--tt);
+  color: var(--champagne);
   font-weight: 600;
 }
 
@@ -16,8 +16,23 @@
   position: sticky;
   top: 0;
   z-index: 40;
-  background: var(--white);
-  border-bottom: var(--b) solid var(--line);
+  background: rgb(255 255 255 / 0.93);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--hair);
+}
+
+@supports (animation-timeline: scroll()) {
+  .header {
+    animation: lift linear both;
+    animation-timeline: scroll();
+    animation-range: 0 140px;
+  }
+}
+
+@keyframes lift {
+  to {
+    box-shadow: 0 14px 34px -24px rgb(7 41 31 / 0.55);
+  }
 }
 
 .bar {
@@ -30,31 +45,52 @@
 .logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 11px;
   text-decoration: none;
-  font-weight: 900;
-  font-size: 1.15rem;
-  letter-spacing: 0.02em;
-  font-variation-settings: "wdth" 125;
+  font: 600 1.5rem/1 var(--font-display);
+  font-variation-settings: var(--sturdy);
+  letter-spacing: -0.01em;
+}
+
+.logo svg {
+  transition: rotate 0.6s var(--ease);
+}
+
+.logo:hover svg {
+  rotate: -90deg;
 }
 
 .nav {
   display: none;
   align-items: center;
   gap: var(--s1);
-  margin-left: var(--s4);
+  margin-left: var(--s5);
 }
 
 .nav a {
-  padding: 8px 10px;
-  font-weight: 600;
-  font-size: 0.92rem;
+  position: relative;
+  padding: 10px 12px;
+  font-weight: 500;
+  font-size: 0.97rem;
   text-decoration: none;
-  border: var(--b) solid transparent;
 }
 
-.nav a:hover {
-  border-color: var(--line);
+.nav a::after {
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  height: 1.5px;
+  background: var(--gold);
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.4s var(--ease);
+}
+
+.nav a:hover::after {
+  scale: 1 1;
+  transform-origin: left;
 }
 
 .right {
@@ -69,10 +105,18 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: var(--b) solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
   background: var(--white);
   cursor: pointer;
   list-style: none;
+  transition:
+    background-color 0.2s,
+    scale 0.2s var(--ease);
+}
+
+.iconBtn:active {
+  scale: 0.94;
 }
 
 .iconBtn::-webkit-details-marker {
@@ -87,27 +131,60 @@
   position: relative;
 }
 
-.menu[open] .iconBtn {
-  background: var(--ink);
-  color: var(--white);
+.menu .iconBtn path {
+  transform-origin: center;
+  transition: rotate 0.35s var(--ease);
 }
 
+.menu[open] .iconBtn {
+  background: var(--night);
+  border-color: var(--night);
+  color: var(--champagne);
+}
+
+.menu[open] .iconBtn path {
+  rotate: 90deg;
+}
+
+/* the header's blur makes it the containing block, so size the sheet from the header */
 .sheet {
   position: fixed;
-  inset: calc(var(--header) + 2px) 0 auto 0;
-  max-height: calc(100dvh - var(--header));
+  inset: var(--header) 0 auto 0;
+  height: calc(100dvh - var(--header));
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--paper);
-  border-bottom: var(--b) solid var(--line);
-  padding: var(--s4) var(--gutter) var(--s6);
+  padding: var(--s5) var(--gutter) var(--s7);
   display: grid;
-  gap: var(--s5);
+  align-content: start;
+  gap: var(--s4);
+  animation: unroll 0.45s var(--ease);
+}
+
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 
 .sheetGroup {
   display: grid;
-  border: var(--b) solid var(--line);
+  overflow: hidden;
+  border: 1px solid var(--hair);
+  border-radius: var(--r-l);
   background: var(--white);
+  animation: rise 0.5s 0.08s var(--ease) backwards;
+}
+
+.sheetGroup + .sheetGroup {
+  animation-delay: 0.14s;
+}
+
+.sheetGroup + .sheetGroup + .sheetGroup {
+  animation-delay: 0.2s;
 }
 
 .sheetGroup a,
@@ -115,15 +192,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 14px var(--s4);
-  font-weight: 700;
-  text-decoration: none;
-  background: none;
-  border: 0;
-  border-top: var(--b) solid var(--line);
-  text-align: left;
-  cursor: pointer;
   width: 100%;
+  padding: 15px var(--s5);
+  border: 0;
+  border-top: 1px solid var(--hair);
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .sheetGroup > :first-child,
@@ -131,39 +208,59 @@
   border-top: 0;
 }
 
+.sheetGroup a:active {
+  background: var(--wash);
+}
+
 .sheetGroup a::after {
-  content: "→";
-  font-family: var(--font-mono);
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--gold);
+  border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg;
 }
 
 .account {
   position: relative;
+  text-decoration: none;
 }
 
 .avatar {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border: var(--b) solid var(--line);
-  background: var(--lilac);
-  font-weight: 800;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--white);
+  font-weight: 600;
   text-transform: uppercase;
+  transition: box-shadow 0.25s var(--ease);
+}
+
+.account:hover .avatar {
+  box-shadow:
+    0 0 0 3px var(--white),
+    0 0 0 4.5px var(--gold);
 }
 
 .dot {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
+  top: -4px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
   display: grid;
   place-items: center;
+  border: 2px solid var(--white);
+  border-radius: 99px;
   background: var(--danger);
   color: var(--white);
-  font: 700 0.65rem/1 var(--font-mono);
-  border: 1.5px solid var(--ink);
+  font-weight: 700;
+  font-size: 0.66rem;
+  line-height: 1;
 }
 
 @media (min-width: 960px) {
@@ -182,9 +279,9 @@
 
 .footer {
   margin-top: var(--s9);
-  background: var(--ink);
+  background: var(--night);
   color: var(--white);
-  padding-block: var(--s7) var(--s5);
+  padding-block: var(--s8) var(--s5);
 }
 
 .cols {
@@ -194,10 +291,9 @@
 }
 
 .cols h2 {
-  font: 500 0.72rem/1.2 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #a9a9b6;
+  font: 600 0.92rem/1.3 var(--font-sans);
+  letter-spacing: 0;
+  color: var(--champagne);
   margin-bottom: var(--s3);
 }
 
@@ -206,44 +302,51 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cols a {
+  color: var(--on-night);
   text-decoration: none;
+  background: linear-gradient(var(--champagne), var(--champagne)) 0 100% / 0 1px no-repeat;
+  transition:
+    background-size 0.4s var(--ease),
+    color 0.2s;
 }
 
 .cols a:hover {
-  text-decoration: underline;
+  color: var(--white);
+  background-size: 100% 1px;
 }
 
 .brandCol {
   grid-column: 1 / -1;
   display: grid;
-  gap: var(--s3);
+  align-content: start;
+  gap: var(--s4);
   max-width: 34ch;
-  color: #c9c9d3;
+  color: var(--on-night-2);
 }
 
 .footLogo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 900;
+  gap: 11px;
   color: var(--white);
-  font-variation-settings: "wdth" 125;
+  font: 600 1.5rem/1 var(--font-display);
+  font-variation-settings: var(--sturdy);
 }
 
 .fine {
   margin-top: var(--s7);
   padding-top: var(--s4);
-  border-top: 1px solid #33333b;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--s3);
-  font-size: 0.8rem;
-  color: #a9a9b6;
+  font-size: 0.86rem;
+  color: var(--on-night-2);
 }
 
 @media (min-width: 820px) {

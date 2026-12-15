@@ -23,7 +23,7 @@ export async function Header() {
       <div className={`wrap ${s.bar}`}>
         <Link href="/" className={s.logo} aria-label="Handover, home">
           <LogoMark />
-          HANDOVER
+          Handover
         </Link>
 
         <nav className={s.nav} aria-label="Main">

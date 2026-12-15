@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import s from "./ui.module.css";
 
-type Variant = "primary" | "dark" | "danger" | "ghost" | "plain";
+type Variant = "primary" | "gold" | "dark" | "danger" | "ghost" | "plain";
 type Size = "normal" | "small";
 
 function btnClass(variant: Variant = "plain", size: Size = "normal", block = false, extra?: string) {
@@ -11,16 +11,28 @@ function btnClass(variant: Variant = "plain", size: Size = "normal", block = fal
     .join(" ");
 }
 
-type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size; block?: boolean };
+// The main action on a page leans towards the pointer.
+const magnetic = (variant?: Variant) => (variant === "primary" || variant === "gold" ? "" : undefined);
 
-export function Button({ variant, size, block, className, type = "button", ...rest }: ButtonProps) {
-  return <button type={type} className={btnClass(variant, size, block, className)} {...rest} />;
+type ButtonProps = ComponentProps<"button"> & { variant?: Variant; size?: Size; block?: boolean; busy?: boolean };
+
+export function Button({ variant, size, block, busy, disabled, className, type = "button", ...rest }: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={btnClass(variant, size, block, className)}
+      disabled={disabled || busy}
+      data-busy={busy ? "" : undefined}
+      data-magnetic={magnetic(variant)}
+      {...rest}
+    />
+  );
 }
 
 type LinkButtonProps = ComponentProps<typeof Link> & { variant?: Variant; size?: Size; block?: boolean };
 
 export function LinkButton({ variant, size, block, className, ...rest }: LinkButtonProps) {
-  return <Link className={btnClass(variant, size, block, className)} {...rest} />;
+  return <Link className={btnClass(variant, size, block, className)} data-magnetic={magnetic(variant)} {...rest} />;
 }
 
 type FieldProps = {
@@ -97,7 +109,7 @@ export function Panel({ title, action, children }: { title?: ReactNode; action?:
     <section className={s.panel}>
       {title && (
         <header className={s.panelHead}>
-          <h2 className="kicker">{title}</h2>
+          <h2 className={s.panelTitle}>{title}</h2>
           {action}
         </header>
       )}

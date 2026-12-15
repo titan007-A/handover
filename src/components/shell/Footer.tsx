@@ -9,7 +9,7 @@ export function Footer() {
         <div className={s.cols}>
           <div className={s.brandCol}>
             <span className={s.footLogo}>
-              <LogoMark /> HANDOVER
+              <LogoMark /> Handover
             </span>
             <p>Buy and sell creator accounts with the money held in escrow until the account is yours.</p>
           </div>

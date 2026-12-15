@@ -1,0 +1,42 @@
+/* A cut-stone surface. The highlight follows --mx/--my, which Pointer sets on hover. */
+.jewel {
+  --dark: var(--brand-deep);
+  --lit: var(--brand-lit);
+  position: relative;
+  color: var(--white);
+  background:
+    radial-gradient(480px circle at var(--mx, 78%) var(--my, 0%), rgb(255 255 255 / 0.16), transparent 62%),
+    conic-gradient(
+      from 205deg at 76% 34%,
+      rgb(255 255 255 / 0.06) 0 42deg,
+      transparent 0 96deg,
+      rgb(0 0 0 / 0.13) 0 148deg,
+      transparent 0 214deg,
+      rgb(255 255 255 / 0.04) 0 268deg,
+      transparent 0
+    ),
+    linear-gradient(128deg, var(--dark) 12%, var(--lit) 100%);
+}
+
+.jewel[data-stone="instagram"] {
+  --dark: var(--ruby);
+  --lit: var(--ruby-lit);
+}
+
+.jewel[data-stone="youtube"] {
+  --dark: var(--garnet);
+  --lit: var(--garnet-lit);
+}
+
+.jewel[data-stone="tiktok"] {
+  --dark: var(--sapphire);
+  --lit: var(--sapphire-lit);
+}
+
+.jewel .kicker {
+  color: var(--champagne);
+}
+
+.jewel :focus-visible {
+  outline-color: var(--champagne);
+}
