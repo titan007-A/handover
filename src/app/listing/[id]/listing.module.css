@@ -1,0 +1,303 @@
+.band {
+  border-bottom: var(--b) solid var(--line);
+  padding-block: var(--s5) var(--s5);
+}
+
+.instagram {
+  background: var(--ig);
+}
+
+.youtube {
+  background: var(--yt);
+}
+
+.tiktok {
+  background: var(--tt);
+}
+
+.crumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  font: 500 0.75rem/1.2 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.crumbs a {
+  text-decoration: none;
+}
+
+.band h1 {
+  margin-top: var(--s3);
+  font-size: clamp(1.9rem, 6vw, 3.4rem);
+  max-width: 22ch;
+}
+
+.meta {
+  display: flex;
+  gap: var(--s2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: var(--s4);
+}
+
+.handle {
+  font: 600 1rem var(--font-mono);
+  padding: 4px 8px;
+  background: var(--white);
+  border: var(--b) solid var(--line);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s5);
+  padding-block: var(--s5) var(--s8);
+}
+
+.aside {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+}
+
+@media (min-width: 980px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    align-items: start;
+  }
+
+  .main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .aside {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--header) + var(--s4));
+  }
+}
+
+.main {
+  display: grid;
+  gap: var(--s5);
+  min-width: 0;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  border: var(--b) solid var(--line);
+  background: var(--white);
+}
+
+.stat {
+  padding: var(--s3) var(--s4);
+  border-top: var(--b) solid var(--line);
+  border-left: var(--b) solid var(--line);
+  display: grid;
+  gap: 2px;
+}
+
+.stat:nth-child(odd) {
+  border-left: 0;
+}
+
+.stat:nth-child(-n + 2) {
+  border-top: 0;
+}
+
+.stat b {
+  font: 700 1.35rem/1.2 var(--font-mono);
+}
+
+.stat span {
+  font: 500 0.68rem/1.2 var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+
+@media (min-width: 720px) {
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .stat:nth-child(odd) {
+    border-left: var(--b) solid var(--line);
+  }
+
+  .stat:nth-child(4n + 1) {
+    border-left: 0;
+  }
+
+  .stat:nth-child(-n + 4) {
+    border-top: 0;
+  }
+}
+
+.declared {
+  font-size: 0.82rem;
+  color: var(--ink-3);
+}
+
+.gallery {
+  display: flex;
+  gap: var(--s3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: var(--s2);
+}
+
+.gallery a {
+  flex: 0 0 auto;
+  width: min(72vw, 260px);
+  scroll-snap-align: start;
+  border: var(--b) solid var(--line);
+  background: var(--paper);
+}
+
+.gallery img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.prose {
+  white-space: pre-line;
+  line-height: 1.65;
+}
+
+.tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: var(--s4);
+}
+
+.buy {
+  border: var(--b) solid var(--line);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+
+.buyTop {
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s2);
+  border-bottom: var(--b) solid var(--line);
+}
+
+.price {
+  font: 700 2.2rem/1 var(--font-mono);
+}
+
+.buyBody {
+  padding: var(--s4);
+  display: grid;
+  gap: var(--s3);
+}
+
+.fee {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px var(--s3);
+  font-size: 0.88rem;
+}
+
+.fee b {
+  font-family: var(--font-mono);
+  text-align: right;
+}
+
+.offerRow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--s2);
+}
+
+.sticky {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s3) var(--gutter);
+  padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom));
+  background: var(--white);
+  border-top: var(--b) solid var(--line);
+}
+
+.sticky b {
+  font: 700 1.4rem/1 var(--font-mono);
+}
+
+.stickySpace {
+  height: 76px;
+}
+
+@media (min-width: 980px) {
+  .sticky,
+  .stickySpace {
+    display: none;
+  }
+}
+
+.seller {
+  display: grid;
+  gap: var(--s2);
+}
+
+.sellerName {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  counter-reset: s;
+  display: grid;
+  gap: var(--s3);
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: var(--s2);
+}
+
+.steps li::before {
+  counter-increment: s;
+  content: counter(s);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: var(--b) solid var(--line);
+  font: 700 0.85rem var(--font-mono);
+}
+
+.small {
+  font-size: 0.85rem;
+}
+
+.sectionTitle {
+  margin-bottom: var(--s3);
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
