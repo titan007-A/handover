@@ -140,3 +140,8 @@ textarea {
     animation-duration: 0s !important;
   }
 }
+
+/* a page that ends in a full-width band sits right on the footer */
+main:has(> [data-flush]:last-child) + footer {
+  margin-top: 0;
+}
