@@ -1,6 +1,6 @@
 import { and, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { emailTokens, rateLimits, sessions, vault } from "@/db/schema";
+import { auditLog, emailTokens, rateLimits, sessions, vault } from "@/db/schema";
 import { expireOffers } from "@/lib/deals/offers";
 import { refreshSearchWords } from "@/lib/listings/queries";
 import { hit } from "@/lib/rate-limit";
@@ -19,6 +19,7 @@ export async function runTimers() {
   );
   await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
   await db.delete(rateLimits).where(lt(rateLimits.resetAt, new Date()));
+  await db.delete(auditLog).where(lt(auditLog.createdAt, sql`now() - interval '12 months'`));
   await db.delete(emailTokens).where(or(lt(emailTokens.expiresAt, new Date()), and(isNull(emailTokens.usedAt), lt(emailTokens.createdAt, sql`now() - interval '30 days'`))));
   return { ...orderResult, expiredOffers };
 }
