@@ -5,8 +5,8 @@
 
 .tabs ul {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin-block: 0;
+  padding-block: 0;
   display: flex;
   overflow-x: auto;
   scrollbar-width: none;
@@ -22,6 +22,10 @@
   border-bottom: 4px solid transparent;
 }
 
+.tabs li:first-child a {
+  padding-left: 0;
+}
+
 .tabs a[aria-current="page"] {
   border-bottom-color: var(--brand);
 }
@@ -29,6 +33,7 @@
 .page {
   padding-block: var(--s5) var(--s7);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s5);
 }
 
@@ -128,15 +133,132 @@
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .stat {
+  .stat:nth-child(-n + 4) {
     border-top: 0;
+  }
+
+  .stat:nth-child(n + 5) {
+    border-top: var(--b) solid var(--line);
   }
 
   .stat:nth-child(odd) {
     border-left: var(--b) solid var(--line);
   }
 
-  .stat:first-child {
+  .stat:nth-child(4n + 1) {
     border-left: 0;
   }
+}
+
+.offerForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.offerForm > :first-child:not(button) {
+  flex-basis: 100%;
+}
+
+.counter {
+  display: flex;
+  gap: 6px;
+}
+
+.counter input {
+  width: 9.5rem;
+  min-height: 40px;
+}
+
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s3);
+}
+
+.section h2 {
+  font-size: 1.15rem;
+}
+
+.unread {
+  box-shadow: inset 6px 0 0 var(--brand);
+}
+
+.amount {
+  font: 700 1.05rem var(--font-mono);
+}
+
+@media (max-width: 640px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .rowActions,
+  .offerForm {
+    justify-content: flex-start;
+  }
+}
+
+.rowLink {
+  text-decoration: none;
+  color: inherit;
+}
+
+.rowLink:hover {
+  background: var(--paper);
+}
+
+.preview {
+  margin-top: 6px;
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.form {
+  display: grid;
+  gap: var(--s4);
+  max-width: 480px;
+}
+
+.split {
+  display: grid;
+  gap: var(--s5);
+}
+
+@media (min-width: 900px) {
+  .split {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.big {
+  font: 700 clamp(2.2rem, 8vw, 3.4rem)/1 var(--font-mono);
+}
+
+@media (min-width: 820px) {
+  .stats.two {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.qr {
+  border: var(--b) solid var(--line);
+  background: var(--white);
+}
+
+.key {
+  display: inline-block;
+  margin-top: var(--s2);
+  padding: 6px 10px;
+  border: var(--b) dashed var(--line);
+  font: 600 0.95rem var(--font-mono);
+  letter-spacing: 0.06em;
+  user-select: all;
 }
