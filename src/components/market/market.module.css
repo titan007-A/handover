@@ -226,6 +226,7 @@
 @media (min-width: 980px) {
   .layout {
     grid-template-columns: 280px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
     padding-top: var(--s5);
   }
