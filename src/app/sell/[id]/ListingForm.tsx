@@ -147,7 +147,7 @@ export function ListingForm({ id, defaults, audience }: { id: string; defaults: 
 
       <div className={s.stickyActions}>
         <span className="muted">{pending ? "Saving…" : "Save before you leave the page."}</span>
-        <Button type="submit" variant="primary" disabled={pending}>
+        <Button type="submit" variant="primary" busy={pending}>
           Save details
         </Button>
       </div>

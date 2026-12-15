@@ -1,54 +1,53 @@
 .hero {
-  background: var(--brand);
-  color: var(--white);
-  border-bottom: var(--b) solid var(--line);
-  padding-block: var(--s7) var(--s6);
+  padding-block: var(--s8) 112px;
 }
 
 .hero h1 {
-  max-width: 14ch;
+  margin-top: var(--s2);
+  max-width: 15ch;
 }
 
 .hero p {
+  max-width: 50ch;
+  color: var(--white);
+  font-size: 1.1rem;
+}
+
+.hero h1 + p {
   margin-top: var(--s4);
-  max-width: 46ch;
-  color: #e4e1ff;
-  font-size: 1.05rem;
 }
 
 .steps {
   list-style: none;
-  margin: var(--s6) 0 0;
+  margin: var(--s7) 0 0;
   padding: 0;
   display: grid;
-  gap: 0;
-  border: var(--b) solid var(--ink);
-  background: var(--white);
-  color: var(--ink);
+  gap: var(--s5);
   counter-reset: step;
 }
 
 .steps li {
-  padding: var(--s3) var(--s4);
-  border-top: var(--b) solid var(--ink);
   display: grid;
-  grid-template-columns: 2.2rem 1fr;
+  grid-template-columns: 2.4rem 1fr;
   gap: var(--s2);
-  font-size: 0.95rem;
-}
-
-.steps li:first-child {
-  border-top: 0;
+  padding-top: var(--s4);
+  border-top: 1px solid rgb(255 255 255 / 0.25);
+  color: var(--white);
 }
 
 .steps li::before {
   counter-increment: step;
-  content: counter(step, decimal-leading-zero);
-  font: 600 0.85rem/1.6 var(--font-mono);
+  content: counter(step);
+  font: 500 2.2rem/1 var(--font-display);
+  font-variation-settings: var(--sturdy);
+  color: var(--champagne);
 }
 
 .steps b {
   display: block;
+  margin-bottom: 4px;
+  color: var(--white);
+  font-size: 1.08rem;
 }
 
 @media (min-width: 820px) {
@@ -57,41 +56,37 @@
   }
 
   .steps li {
-    border-top: 0;
-    border-left: var(--b) solid var(--ink);
     grid-template-columns: 1fr;
-  }
-
-  .steps li:first-child {
-    border-left: 0;
+    align-content: start;
   }
 }
 
 .start {
-  margin-top: calc(var(--s6) * -1);
   position: relative;
+  margin-top: -84px;
 }
 
 .platforms {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border: var(--b) solid var(--line);
+  gap: 10px;
 }
 
 .platforms label {
-  position: relative;
   display: grid;
   place-items: center;
-  gap: 6px;
-  padding: var(--s4) var(--s2);
-  font-weight: 800;
-  cursor: pointer;
-  border-left: var(--b) solid var(--line);
+  padding: var(--s5) var(--s2);
+  border-radius: var(--r);
+  font-weight: 600;
   text-align: center;
+  cursor: pointer;
+  transition:
+    scale 0.35s var(--ease),
+    box-shadow 0.25s;
 }
 
-.platforms label:first-child {
-  border-left: 0;
+.platforms label:hover {
+  scale: 1.02;
 }
 
 .platforms input {
@@ -101,24 +96,14 @@
 }
 
 .platforms label:has(input:checked) {
-  box-shadow: inset 0 0 0 4px var(--ink);
+  box-shadow:
+    0 0 0 3px var(--white),
+    0 0 0 5px var(--gold);
 }
 
 .platforms label:has(input:focus-visible) {
-  outline: 3px solid var(--brand);
-  outline-offset: -7px;
-}
-
-.ig {
-  background: var(--ig);
-}
-
-.yt {
-  background: var(--yt);
-}
-
-.tt {
-  background: var(--tt);
+  outline: 2px solid var(--brand);
+  outline-offset: 7px;
 }
 
 .layout {
@@ -149,7 +134,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--s3);
-  padding-top: var(--s5);
+  padding-top: var(--s6);
 }
 
 .titleRow h1 {
@@ -162,11 +147,12 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s3);
-  padding: var(--s3) var(--s4);
-  border: var(--b) solid var(--line);
-  background: var(--lilac);
-  font: 700 clamp(1.3rem, 5vw, 1.8rem) / 1 var(--font-mono);
-  letter-spacing: 0.06em;
+  padding: var(--s4);
+  border: 1px dashed var(--gold);
+  border-radius: var(--r);
+  background: var(--wash);
+  font: 600 clamp(1.15rem, 4.6vw, 1.6rem) / 1 var(--font-code);
+  letter-spacing: 0.04em;
 }
 
 .grid2 {
@@ -191,28 +177,27 @@
 .legend {
   padding: 0;
   margin-bottom: var(--s3);
-  font: 600 0.78rem/1.2 var(--font-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 1.05rem;
 }
 
 .rule {
   border: 0;
-  border-top: var(--b) solid var(--line);
+  border-top: 1px solid var(--hair);
   margin: var(--s2) 0;
 }
 
 .fee {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 4px var(--s3);
-  padding: var(--s3) var(--s4);
-  border: var(--b) dashed var(--line);
-  font-size: 0.92rem;
+  gap: 8px var(--s3);
+  padding: var(--s4);
+  border-radius: var(--r);
+  background: var(--wash);
 }
 
 .fee b {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -225,21 +210,31 @@
 .chips label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1.5px solid var(--line);
+  gap: 7px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
   background: var(--white);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   cursor: pointer;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+.chips label:hover {
+  border-color: var(--brand);
 }
 
 .chips label:has(input:checked) {
-  background: var(--ink);
+  border-color: var(--brand);
+  background: var(--brand);
   color: var(--white);
 }
 
 .chips input {
-  accent-color: var(--brand);
+  accent-color: var(--brand-deep);
 }
 
 .thumbs {
@@ -250,7 +245,8 @@
 
 .thumb {
   position: relative;
-  border: var(--b) solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--paper);
   aspect-ratio: 3 / 4;
   overflow: hidden;
@@ -269,12 +265,20 @@
 }
 
 .thumb button {
+  display: grid;
+  place-items: center;
   width: 30px;
   height: 30px;
-  border: var(--b) solid var(--line);
-  background: var(--white);
-  font-weight: 800;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--night) 80%, transparent);
+  color: var(--white);
   cursor: pointer;
+  transition: rotate 0.3s var(--ease);
+}
+
+.thumb button:hover {
+  rotate: 90deg;
 }
 
 .checklist {
@@ -292,23 +296,35 @@
 }
 
 .checklist li::before {
-  content: "○";
-  font-family: var(--font-mono);
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
 }
 
 .checklist li[data-done="true"]::before {
-  content: "●";
-  color: var(--money);
+  content: "✓";
+  display: grid;
+  place-items: center;
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--white);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
 .stickyActions {
   position: sticky;
   bottom: 0;
   z-index: 5;
+  border-radius: 0 0 var(--r-l) var(--r-l);
   margin: 0 calc(var(--s4) * -1) calc(var(--s4) * -1);
   padding: var(--s3) var(--s4);
   background: var(--white);
-  border-top: var(--b) solid var(--line);
+  border-top: 1px solid var(--hair);
   display: flex;
   gap: var(--s3);
   align-items: center;

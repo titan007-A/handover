@@ -33,7 +33,7 @@ export function ProofUpload({ id }: { id: string }) {
     <form action={action} className={s.fieldset}>
       {state.message && <Notice tone={state.ok ? "ok" : "err"}>{state.message}</Notice>}
       <input type="file" name="images" accept="image/jpeg,image/png,image/webp" multiple className={inputClass} required />
-      <Button type="submit" disabled={pending}>{pending ? "Uploading…" : "Upload"}</Button>
+      <Button type="submit" busy={pending}>{pending ? "Uploading…" : "Upload"}</Button>
     </form>
   );
 }
@@ -48,7 +48,7 @@ export function SubmitForm({ id, ready }: { id: string; ready: boolean }) {
         <span>I own this account, the numbers are true, and the code is in the bio or description.</span>
       </label>
       {state.errors?.confirm && <span className={errorClass}>{state.errors.confirm}</span>}
-      <Button type="submit" variant="primary" block disabled={pending || !ready}>
+      <Button type="submit" variant="primary" block busy={pending} disabled={!ready}>
         {pending ? "Sending…" : "Send for review"}
       </Button>
     </form>
@@ -79,7 +79,7 @@ export function LiveEditForm({
       <Field label="Description" name="description" error={err.description}>
         <textarea id="f-description" name="description" className={inputClass} defaultValue={defaults.description} rows={6} maxLength={4000} />
       </Field>
-      <Button type="submit" variant="primary" disabled={pending}>{pending ? "Saving…" : "Save changes"}</Button>
+      <Button type="submit" variant="primary" busy={pending}>{pending ? "Saving…" : "Save changes"}</Button>
     </form>
   );
 }

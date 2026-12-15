@@ -14,7 +14,7 @@ export default async function SellPage() {
   const user = await currentUser();
   return (
     <>
-      <section className={s.hero}>
+      <section className={`jewel ${s.hero}`} data-glow>
         <div className="wrap">
           <p className="kicker">For sellers · listing is free</p>
           <h1>Sell the account. Get paid once it&apos;s handed over.</h1>
@@ -54,8 +54,8 @@ export default async function SellPage() {
             <div className={s.fieldset}>
               <p>Listing is free. When the account sells, an escrow fee is taken:</p>
               <div className={s.fee}>
-                <span>First {formatUsd(FEE_TIER_CENTS)}</span><b>{FEE_LOW_RATE * 100}%</b>
-                <span>Above that</span><b>{FEE_HIGH_RATE * 100}%</b>
+                <span>First {formatUsd(FEE_TIER_CENTS)}</span><b>{Math.round(FEE_LOW_RATE * 100)}%</b>
+                <span>Above that</span><b>{Math.round(FEE_HIGH_RATE * 100)}%</b>
                 <span>Minimum</span><b>{formatUsd(FEE_MIN_CENTS)}</b>
               </div>
               <p className="muted">The buyer pays it unless you choose to cover it or split it. <Link href="/fees">See examples</Link></p>

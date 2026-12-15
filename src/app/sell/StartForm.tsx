@@ -7,9 +7,9 @@ import { startListing } from "./actions";
 import s from "./sell.module.css";
 
 const OPTIONS = [
-  { value: "instagram", label: "Instagram", tone: s.ig, placeholder: "instagram.com/yourpage" },
-  { value: "youtube", label: "YouTube", tone: s.yt, placeholder: "youtube.com/@yourchannel" },
-  { value: "tiktok", label: "TikTok", tone: s.tt, placeholder: "tiktok.com/@yourname" },
+  { value: "instagram", label: "Instagram", placeholder: "instagram.com/yourpage" },
+  { value: "youtube", label: "YouTube", placeholder: "youtube.com/@yourchannel" },
+  { value: "tiktok", label: "TikTok", placeholder: "tiktok.com/@yourname" },
 ];
 
 export function StartForm() {
@@ -22,7 +22,7 @@ export function StartForm() {
         <legend className={s.legend}>Platform</legend>
         <div className={s.platforms}>
           {OPTIONS.map((o) => (
-            <label key={o.value} className={o.tone}>
+            <label key={o.value} className="jewel" data-stone={o.value}>
               <input type="radio" name="platform" value={o.value} defaultChecked={(v.platform ?? "instagram") === o.value} />
               {o.label}
             </label>
@@ -40,7 +40,7 @@ export function StartForm() {
         defaultValue={v.account}
         error={state.errors?.account}
       />
-      <Button type="submit" variant="primary" block disabled={pending}>
+      <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Starting…" : "Start the listing"}
       </Button>
     </form>
