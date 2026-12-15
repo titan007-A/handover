@@ -1,0 +1,173 @@
+# Handover: build plan
+
+Handover is a marketplace where creators sell Instagram, YouTube and TikTok accounts and
+buyers pay through an escrow that only releases the money once the account is really theirs.
+
+This file is the plan the code follows. Each phase ends with tests and a working build.
+
+## 1. Product
+
+### Who uses it
+
+- **Visitor**: browses and searches listings, reads seller profiles.
+- **Buyer**: saves listings and searches, sends offers, pays into escrow, receives the account,
+  confirms or disputes.
+- **Seller**: lists accounts, proves ownership, answers offers, hands the account over,
+  withdraws earnings.
+- **Admin**: approves listings, resolves disputes, approves payouts, bans users.
+
+One user can buy and sell; there is no separate seller account.
+
+### Core flows
+
+**Listing**
+
+1. Seller pastes the profile URL. We normalise it to `platform + handle`; only known hosts
+   are accepted.
+2. We give a one-time code (`HND-7Q4K-PX`). The seller puts it in the bio / channel
+   description. Ownership is checked by an admin (and automatically for YouTube when an API
+   key is configured). Until then the listing cannot go live.
+3. Seller fills in the numbers (followers, average views, engagement, monetisation, revenue,
+   audience countries, account age, OG email) and uploads proof screenshots.
+4. The listing goes to the review queue; an admin approves or rejects with a reason.
+5. Live listings show the handle masked (`fit****ub`) unless the seller chooses to show it.
+
+**Buying**
+
+- *Buy now* at the asking price, or *make an offer* (counter, accept, decline, expire after
+  48 h). One open offer per buyer per listing.
+- Chat per listing. Before a deal is paid, e-mail addresses, phone numbers and messenger
+  handles are masked in messages so the deal stays protected.
+
+**Escrow** (state machine in `src/lib/escrow`)
+
+```
+awaiting_payment ─pay─► funded ─seller starts─► transferring ─seller done─► inspecting
+      │                   │                          │                         │
+   cancel/expire       seller late (48 h)          dispute                 confirm / 72 h
+      ▼                   ▼                          ▼                         ▼
+  cancelled            refunded                  disputed ──admin──►  completed (seller paid)
+                                                     └──────────────►  refunded / split
+```
+
+- Money is integer cents. Every movement is a pair of ledger entries (double entry), so the
+  escrow balance can always be recomputed and audited.
+- Payment webhooks are verified (signature), idempotent (unique event id) and the only thing
+  that can move an order to `funded`.
+- Login details for the account are stored encrypted (AES-256-GCM) and only the buyer of a
+  funded order can open them; every reveal is logged.
+- Per-platform transfer checklist: Instagram (email, phone, password, 2FA, OG email),
+  YouTube (add as manager → 7-day wait → primary owner), TikTok (email, phone, password).
+- Inspection: 72 h after the seller marks the transfer done. Reminders at 24 h and 60 h;
+  silence after 72 h completes the order.
+- Dispute: either side, with evidence. Admin decides full refund, release, or a split, and
+  must write a reason.
+
+**Money out**
+
+- Completed orders credit the seller's wallet. Sellers request a payout; an admin approves it
+  and records the payout reference. Identity check (KYC) before the first payout over $500.
+
+### Fees (one table, used everywhere)
+
+| Deal amount | Escrow fee |
+|---|---|
+| first $2,000 | 7% |
+| above $2,000 | 4% |
+| minimum | $10 |
+
+Buyer pays by default; the seller can choose to pay it or split it 50/50 when listing.
+Listing is free. Featured placement: $19 for 7 days (phase 6).
+
+## 2. Search engine
+
+Postgres does the work, no extra service to run.
+
+- **Document**: a weighted `tsvector` per listing: title and handle (A), niche and tags (B),
+  description (C), using the `simple` config plus `unaccent` so handles and non-English words
+  are not stemmed away.
+- **Query language** parsed in `src/lib/search/parse.ts`:
+  `fitness "home workout" -crypto followers:>50k price:<1500 platform:instagram er:>3
+  monetized:yes country:IN verified`. Filters typed in the box and filters chosen in the
+  panel are the same object, so the URL is always shareable.
+- **Typo tolerance**: if the full-text match finds little, words are corrected against a
+  lexicon built from live listings with `pg_trgm` similarity, and the page says
+  "Showing results for …".
+- **Ranking** for "best match":
+  `text_rank × 3 + trigram(title, q) × 2 + quality`, where quality mixes ownership verified,
+  seller rating, completed deals, listing completeness and freshness
+  (`exp(-days_live / 30)`); featured listings get a fixed boost.
+- **Sorts**: best match, newest, price ↑/↓, most followers, cheapest per 1k followers,
+  highest engagement.
+- **Facets**: counts per platform, niche and price band for the current result set.
+- **Suggest**: `/api/suggest` returns niches and matching listing titles while typing.
+- **Saved searches** store the parsed query; when a listing is approved it is matched against
+  them and the owners are notified.
+
+## 3. Security
+
+| Risk | Control |
+|---|---|
+| Account takeover | argon2id passwords, rate-limited login, optional TOTP 2FA, sessions stored hashed, httpOnly + Secure + SameSite=Lax cookies, rotation on login |
+| CSRF | server actions check Origin; route handlers that change state check Origin too |
+| XSS | React escaping only, no `dangerouslySetInnerHTML` on user text, strict CSP with nonces |
+| IDOR | every query for private data is scoped to the session user; tests try other users' ids |
+| SQL injection | Drizzle parameters only; search input is parsed, never concatenated |
+| Payment fraud | webhook signatures, amounts read from our DB not the client, idempotency keys |
+| Credential leaks | AES-256-GCM with a key from env, decrypt only for the order's buyer, audit log |
+| Uploads | size limit, magic-byte check, re-encoded with sharp (EXIF and payloads stripped) |
+| Abuse | rate limits per user/IP on login, signup, offers, messages; report button; bans |
+| Secrets | `.env` never committed; startup fails if a production secret is missing |
+
+## 4. Design
+
+- Mobile first: designed at 375 px, then widened. Filters open as a bottom sheet on phones
+  and a sidebar on desktop. Listing pages keep the price and the buy button in a sticky bar.
+- Brutalist, but for a money product: hard 2px ink borders, square corners, flat colour
+  fields, offset shadows only on things you can press, numbers in a monospace face, a strict
+  8px grid.
+- Colour: ink `#0E0E10`, paper `#F6F7F9`, ultramarine `#3B2CF6` for actions and the hero,
+  pastel fields per platform (rose for Instagram, coral-red for YouTube, mint for TikTok),
+  jade `#0A7F55` for money and verified states. No neon, no beige.
+- Type: Archivo (wide cut for headings, normal for text), JetBrains Mono for figures.
+- Hand-written CSS with tokens in `src/styles/tokens.css`; no UI kit.
+
+## 5. Stack
+
+- Next.js 16 (App Router, server actions, `proxy.ts` for CSP), React 19, TypeScript strict.
+- PostgreSQL 18 with Drizzle ORM and SQL migrations; `embedded-postgres` for local dev and
+  tests, Neon in production.
+- Payments: Stripe Checkout and Razorpay Orders behind one `PaymentProvider` interface, plus a
+  sandbox provider for local work and the public demo (clearly marked, no real money).
+- Files: Vercel Blob in production, local disk in dev.
+- Email: Resend when a key is set; otherwise an outbox table you can read in the admin panel.
+- Jobs: Vercel Cron hits `/api/cron/*` (escrow timers, offer expiry, saved-search alerts),
+  protected by a secret.
+- Tests: Vitest for units and DB integration (real Postgres), Playwright for flows.
+
+## 6. Phases
+
+| # | Phase | Done when |
+|---|---|---|
+| 0 | Repo, tooling, DB, schema, design tokens, layout | `npm run build` passes, CI green |
+| 1 | Accounts: sign up, login, sessions, email verify, reset, rate limits | auth tests incl. brute force + session theft cases |
+| 2 | Listings: sell wizard, ownership code, screenshots, review queue, listing page | a listing goes from draft to live by an admin |
+| 3 | Search: parser, ranking, typo fix, facets, sorts, suggest, platform pages, saved items | search tests on seeded data, pages fast on phone |
+| 4 | Deals: offers, chat with masking, buy now | offer → accept → order created |
+| 5 | Escrow: payments, webhooks, ledger, vault, transfer, inspection, disputes, wallet, payouts | full paid deal end to end in Playwright |
+| 6 | Trust: reviews, seller levels, reports, admin console, notifications, 2FA, featured | admin can run the market without the DB |
+| 7 | Hardening: security pass, a11y, performance, SEO (sitemap, JSON-LD), docs, deploy | audit list empty, live on Vercel |
+
+## 7. Not in v1
+
+- Automatic follower verification through Instagram/TikTok APIs (they do not offer one to
+  third parties); numbers are seller-declared with screenshot proof and admin review.
+- Crypto payments.
+- Auctions.
+
+## 8. Risk worth stating
+
+Instagram, TikTok and YouTube terms do not allow selling accounts. Marketplaces in this space
+operate anyway, but the platforms can disable a sold account. The terms page says so, the
+listing form asks the seller to confirm they own the account, and the escrow protects the
+buyer only up to the handover.
