@@ -33,6 +33,8 @@ export type SearchQuery = {
   offers?: boolean;
   sort: Sort;
   page: number;
+  // set by code only (seller profiles), never read from the URL
+  sellerId?: string;
 };
 
 const ALIASES: Record<string, Platform> = {
@@ -44,6 +46,19 @@ const ALIASES: Record<string, Platform> = {
   tt: "tiktok",
   tiktok: "tiktok",
 };
+
+const SORT_ALIASES: Record<string, Sort> = {
+  cheap: "price_asc",
+  cheapest: "price_asc",
+  newest: "new",
+  latest: "new",
+  expensive: "price_desc",
+  biggest: "followers",
+  popular: "followers",
+  er: "engagement",
+};
+
+const OPERATORS = new Set(["platform", "on", "niche", "cat", "followers", "subs", "subscribers", "price", "er", "engagement", "monetized", "monetised", "og", "country", "sort"]);
 
 const YES = new Set(["", "yes", "true", "1", "y"]);
 const MAX_WORDS = 8;
@@ -96,7 +111,11 @@ export function parseText(input: string, into: SearchQuery = emptyQuery()): Sear
     }
 
     const op = raw.match(/^([a-z]+):(.*)$/i);
-    if (op && applyOperator(q, op[1]!.toLowerCase(), op[2]!)) continue;
+    if (op && OPERATORS.has(op[1]!.toLowerCase())) {
+      // a known operator with a value we can't read is dropped, not searched for as a word
+      applyOperator(q, op[1]!.toLowerCase(), op[2]!);
+      continue;
+    }
     if (applyFlag(q, raw.toLowerCase())) continue;
 
     if (raw.startsWith("-") && raw.length > 1) {
@@ -172,10 +191,12 @@ function applyOperator(q: SearchQuery, key: string, value: string): boolean {
       q.country = c;
       return true;
     }
-    case "sort":
-      if (!(v in SORTS)) return false;
-      q.sort = v as Sort;
+    case "sort": {
+      const sort = v in SORTS ? (v as Sort) : SORT_ALIASES[v];
+      if (!sort) return false;
+      q.sort = sort;
       return true;
+    }
     default:
       return false;
   }
