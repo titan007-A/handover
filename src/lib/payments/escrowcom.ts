@@ -22,14 +22,16 @@ export class EscrowComError extends Error {
 
 async function call(method: "GET" | "POST" | "PATCH", path: string, body?: unknown, asCustomer?: string): Promise<unknown> {
   const { ESCROW_EMAIL, ESCROW_API_KEY } = env();
+  const file = body instanceof FormData;
   const res = await fetch(api() + path, {
     method,
     headers: {
       authorization: `Basic ${Buffer.from(`${ESCROW_EMAIL}:${ESCROW_API_KEY}`).toString("base64")}`,
-      "content-type": "application/json",
+      // for a form, fetch sets the type itself, with the boundary in it
+      ...(!file && { "content-type": "application/json" }),
       ...(asCustomer && { "as-customer": asCustomer }),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: file ? body : body ? JSON.stringify(body) : undefined,
     // opening a deal can take them well over ten seconds
     signal: AbortSignal.timeout(method === "GET" ? 10_000 : 25_000),
     cache: "no-store",
@@ -38,6 +40,7 @@ async function call(method: "GET" | "POST" | "PATCH", path: string, body?: unkno
   });
   const text = await res.text();
   if (!res.ok) throw new EscrowComError(res.status, text.slice(0, 300));
+  if (!text) return null;
   try {
     return JSON.parse(text);
   } catch {
@@ -231,9 +234,27 @@ export async function chooseFeeBank(ref: string) {
   return true;
 }
 
+const wantedSchema = z.object({
+  additional_documents: z.array(z.object({ document_id: z.number().int(), document_type: z.string(), requested_from: z.string() })),
+});
+
+export type WantedDocument = { id: number; type: string; from: string };
+
+// A document leaves this list once it is uploaded. One they turn down comes back with a new id.
+export async function wantedDocuments(ref: string): Promise<WantedDocument[]> {
+  const { additional_documents: docs } = wantedSchema.parse(await call("GET", `/v4/transaction/${encodeURIComponent(ref)}/additional_documents`));
+  return docs.map((d) => ({ id: d.document_id, type: d.document_type, from: d.requested_from.toLowerCase() }));
+}
+
+export async function uploadDocument(ref: string, documentId: number, email: string, pdf: Uint8Array<ArrayBuffer>) {
+  const form = new FormData();
+  form.set("file", new Blob([pdf], { type: "application/pdf" }), "written-agreement.pdf");
+  await call("POST", `/v4/transaction/${encodeURIComponent(ref)}/file/additional_document/${documentId}`, form, email);
+}
+
 // Only accounts Escrow.com has approved as partners may act for a buyer or seller. Everyone
 // else gets a refusal here, and the person does the step themselves on escrow.com.
-export async function actFor(ref: string, email: string, action: "ship" | "reject") {
+export async function actFor(ref: string, email: string, action: "ship" | "receive" | "accept" | "reject") {
   try {
     await call("PATCH", `${TRANSACTION}/${encodeURIComponent(ref)}`, { action }, email);
     return true;

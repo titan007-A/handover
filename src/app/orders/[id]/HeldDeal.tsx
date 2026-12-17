@@ -11,8 +11,7 @@ function nextStep(deal: Deal, isBuyer: boolean, status: OrderStatus) {
   if (isBuyer) {
     if (status === "awaiting_payment") return deal.paymentSent && deal.buyer.needsDetails ? "Confirm who you are on Escrow.com" : null;
     if (deal.rejected) return "Return the account on Escrow.com";
-    if (deal.shipped && !deal.received) return "Mark it as received on Escrow.com";
-    if (deal.received && !deal.accepted) return "Accept or reject on Escrow.com";
+    if (deal.shipped && !deal.accepted) return "See the deal on Escrow.com";
     return null;
   }
   if (!deal.draft && !deal.seller.agreed) return "Agree to the deal on Escrow.com";
@@ -23,7 +22,9 @@ function nextStep(deal: Deal, isBuyer: boolean, status: OrderStatus) {
   return null;
 }
 
-export function HeldDeal({ id, deal, isBuyer, status }: { id: string; deal: Deal | null; isBuyer: boolean; status: OrderStatus }) {
+type Props = { id: string; deal: Deal | null; isBuyer: boolean; status: OrderStatus; asks: string[] };
+
+export function HeldDeal({ id, deal, isBuyer, status, asks }: Props) {
   const me = deal && (isBuyer ? deal.buyer : deal.seller);
   const todo = deal && nextStep(deal, isBuyer, status);
   const rows: [string, boolean][] = [
@@ -54,6 +55,11 @@ export function HeldDeal({ id, deal, isBuyer, status }: { id: string; deal: Deal
             <LinkButton href={me.link} variant="primary" block target="_blank" rel="noreferrer">{todo}</LinkButton>
             <p className="muted">Sign in there with the email address of your Handover account.</p>
           </>
+        )}
+        {asks.length > 0 && me && (
+          <p>
+            Escrow.com also asks you for: {asks.join(", ")}. <a href={me.link} target="_blank" rel="noreferrer">Send it there</a>
+          </p>
         )}
         {deal && !deal.secured && (deal.buyer.needsDetails || deal.seller.needsDetails || !deal.bankChosen) && (
           <p>The payment only clears once Escrow.com knows who both of you are and where to pay the seller. It may ask for an ID.</p>

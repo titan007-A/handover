@@ -15,7 +15,8 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { Deal } from "@/lib/payments/escrowcom";
+import type { Sent, Signature, Terms } from "@/lib/escrow/agreement";
+import type { Deal, WantedDocument } from "@/lib/payments/escrowcom";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
@@ -295,6 +296,22 @@ export const payments = pgTable("payments", {
   status: text("status", { enum: ["created", "succeeded", "failed", "refunded"] }).notNull().default("created"),
   // what Escrow.com last told us about the deal
   deal: jsonb("deal").$type<Deal>(),
+  createdAt: createdAt(),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+// The written agreement Escrow.com wants from both sides of a social account sale.
+export const agreements = pgTable("agreements", {
+  orderId: uuid("order_id").primaryKey().references(() => orders.id, { onDelete: "cascade" }),
+  // goes up when Escrow.com turns a copy down and both sides have to sign again
+  version: smallint("version").notNull().default(1),
+  // what was signed, as it stood at the first signature
+  terms: jsonb("terms").$type<Terms>().notNull(),
+  buyerSignature: jsonb("buyer_signature").$type<Signature>(),
+  sellerSignature: jsonb("seller_signature").$type<Signature>(),
+  // the documents Escrow.com was still asking for when we last looked, and the ones we sent
+  wanted: jsonb("wanted").$type<WantedDocument[]>().notNull().default([]),
+  sent: jsonb("sent").$type<Sent[]>().notNull().default([]),
   createdAt: createdAt(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

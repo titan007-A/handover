@@ -76,8 +76,10 @@ The site runs end to end in sandbox mode. To take real money:
 
    Fill in that account's own details and save a US dollar bank account in it: each deal's fee is
    sent to the default one, or the one that costs least to pay. Admin warns while there is none.
-   Ask them to approve the account as a partner if sellers should not have to mark an account as
-   sent on both sites.
+   Ask them to switch on two things for the account: acting on behalf of customers (so that
+   sending, accepting and the paperwork can all be done here) and an automatic document request
+   on every deal. Set `BROKER_NAME` to the legal name behind the account; it goes on the sale
+   agreements that both sides sign in the deal room.
 4. **Email**: `RESEND_API_KEY` and a verified `MAIL_FROM` domain. Until then emails wait in
    the outbox (Admin → Emails).
 5. **Uploads**: `BLOB_READ_WRITE_TOKEN` for Vercel Blob. Without it uploads go to local disk,

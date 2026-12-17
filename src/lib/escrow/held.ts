@@ -5,6 +5,7 @@ import { audit } from "@/lib/audit";
 import { notify } from "@/lib/notify";
 import { actFor, cancelDeal, chooseFeeBank, EscrowComError, fetchDeal, type Deal } from "@/lib/payments/escrowcom";
 import { provider } from "@/lib/payments";
+import { askToSign, sendAgreement } from "./agreement";
 import {
   ACTIVE,
   askForDetails,
@@ -92,6 +93,20 @@ async function routeFee(payment: Payment, deal: Deal) {
   }
 }
 
+// The same goes for the paperwork.
+async function followAgreement(payment: Payment, deal: Deal) {
+  const order = await orderById(payment.orderId);
+  if (!heldElsewhere(order) || !ACTIVE.includes(order.status)) return;
+  try {
+    if (deal.paymentSent || deal.secured) {
+      for (const userId of [order.buyerId, order.sellerId]) await askToSign(order, userId);
+    }
+    await sendAgreement(order, payment.providerRef, deal);
+  } catch (err) {
+    await audit(null, "escrowcom.agreement_failed", order.id, { ref: payment.providerRef, error: String(err).slice(0, 300) });
+  }
+}
+
 // paid deals whose fee has no bank account to go to yet
 export const feeWaiting = and(
   eq(payments.provider, "escrowcom"),
@@ -111,6 +126,7 @@ export async function syncDeal(ref: string) {
     if (!(err instanceof EscrowError)) throw err;
   }
   await routeFee(payment, deal);
+  await followAgreement(payment, deal);
   await db.update(payments).set({ deal, updatedAt: new Date() }).where(eq(payments.id, payment.id));
   return deal;
 }
@@ -168,11 +184,12 @@ export async function decideHeldDispute(order: Order, adminId: string, outcome: 
 
 // Does a step on Escrow.com for someone, where our account may. Tells the caller whether the
 // person still has to do it there.
-export async function stepThere(order: Order, userId: string, action: "ship" | "reject") {
+export async function stepThere(order: Order, userId: string, ...actions: Parameters<typeof actFor>[2][]) {
   const payment = await heldPayment(order.id);
   const [user] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
   if (!payment || !user) return false;
-  const ok = await actFor(payment.providerRef, user.email, action);
+  let ok = true;
+  for (const action of actions) ok &&= await actFor(payment.providerRef, user.email, action);
   await refreshDeal(payment, 0);
   return ok;
 }

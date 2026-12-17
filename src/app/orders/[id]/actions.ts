@@ -10,6 +10,7 @@ import { audit } from "@/lib/audit";
 import { requireUser } from "@/lib/auth/session";
 import { unseal } from "@/lib/crypto";
 import { env, isSandbox } from "@/lib/env";
+import { nameSchema, signAgreement } from "@/lib/escrow/agreement";
 import { cancelHeld, heldPayment, refreshDeal, stepThere } from "@/lib/escrow/held";
 import {
   beginHeldCheckout,
@@ -179,8 +180,35 @@ export async function confirmAccount(id: string): Promise<FormState> {
   const user = await requireUser(`/orders/${id}`);
   const order = await orderFor(id, user.id);
   if (!order) return { message: "Order not found." };
+  if (heldElsewhere(order)) return acceptHeld(order, user.id);
   const result = await attempt(() => confirmReceived(order.id, user.id));
   return result.ok ? done(order, "Confirmed. The seller has been paid.") : { message: result.message };
+}
+
+// Escrow.com pays the seller, so accepting has to happen there. We pass it on for the buyer.
+async function acceptHeld(order: Order, userId: string): Promise<FormState> {
+  if (order.buyerId !== userId || order.status !== "inspecting") return { message: "There is nothing to accept yet." };
+  const deal = (await heldPayment(order.id))?.deal;
+  if (!deal?.shipped) return { message: "The seller still has to mark the account as sent on Escrow.com." };
+  const told = await stepThere(order, userId, ...(deal.received ? [] : (["receive"] as const)), "accept");
+  return told ? done(order, "Accepted. Escrow.com is paying the seller.") : { message: "Escrow.com wants you to do this yourself. Use the button above to accept it there." };
+}
+
+export async function sign(id: string, _: FormState, form: FormData): Promise<FormState> {
+  const user = await requireUser(`/orders/${id}`);
+  const order = await orderFor(id, user.id);
+  if (!order) return { message: "Order not found." };
+  const typed = String(form.get("name") ?? "");
+  const name = nameSchema.safeParse(typed);
+  if (!name.success) return { errors: { name: name.error.issues[0]!.message }, values: { name: typed } };
+  if (form.get("agree") !== "on") return { errors: { agree: "Tick the box to sign." }, values: { name: typed } };
+  const ip = await clientIp();
+  const result = await attempt(() => signAgreement(order, user.id, name.data, ip));
+  if (!result.ok) return { message: result.message };
+  await audit(user.id, "agreement.signed", order.publicId, undefined, ip);
+  const payment = result.value && (await heldPayment(order.id));
+  if (payment) await refreshDeal(payment, 0);
+  return done(order, "Signed.");
 }
 
 export async function cancel(id: string): Promise<FormState> {

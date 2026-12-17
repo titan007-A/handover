@@ -329,3 +329,24 @@ button:active > .box {
   position: absolute;
   opacity: 0;
 }
+
+.terms summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.terms ol {
+  display: grid;
+  gap: var(--s3);
+  max-height: 340px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: var(--s3) 0 0;
+  padding: var(--s4) var(--s4) var(--s4) calc(var(--s4) + 1.4em);
+  border: 1px solid var(--hair);
+  border-radius: var(--r);
+  background: var(--paper);
+  font-size: 0.93rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}

@@ -15,12 +15,18 @@ export class FakeEscrowCom {
   refuseCancel = false;
   // the bank accounts saved in our own account there
   banks: Json[] = [];
+  // open document requests, and the files that arrived for them
+  wanted = new Map<string, { document_id: number; document_type: string; requested_from: string }[]>();
+  uploads: { document: number; as: string | null; type: string; size: number }[] = [];
+  refuseUploads = false;
   private next = 5_600_000;
+  private nextDocument = 1595;
 
   fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = new URL(String(input));
     const method = init?.method ?? "GET";
-    const body = init?.body ? (JSON.parse(String(init.body)) as Json) : {};
+    const file = init?.body instanceof FormData ? (init.body.get("file") as File) : null;
+    const body = init?.body && !file ? (JSON.parse(String(init.body)) as Json) : {};
     const as = new Headers(init?.headers).get("as-customer");
     this.calls.push(`${method} ${url.pathname}${body.action ? ` ${String(body.action)}` : ""}${as ? ` as ${as}` : ""}`);
     if (this.down) return Response.json({ error: "An unhandled error occurred." }, { status: 500 });
@@ -34,6 +40,17 @@ export class FakeEscrowCom {
     const [, , , id, part] = url.pathname.split("/");
     const deal = this.deals.get(id!);
     if (!deal) return Response.json({ error: "Not found" }, { status: 404 });
+    if (part === "additional_documents") return Response.json({ additional_documents: this.wanted.get(id!) ?? [] });
+    if (part === "file" && file) {
+      const document = Number(url.pathname.split("/").at(-1));
+      const open = this.wanted.get(id!) ?? [];
+      const slot = open.find((d) => d.document_id === document);
+      const owner = deal.parties.find((p) => p.role === slot?.requested_from)?.customer;
+      if (this.refuseUploads || !slot || as !== owner) return Response.json({ error: "Document request not found" }, { status: 404 });
+      this.uploads.push({ document, as, type: file.type, size: file.size });
+      this.wanted.set(id!, open.filter((d) => d !== slot));
+      return new Response(null, { status: 200 });
+    }
     if (part === "disbursement_methods") {
       const broker = deal.parties.find((p) => p.role === "broker")!;
       if (method === "POST") {
@@ -63,6 +80,8 @@ export class FakeEscrowCom {
       deal.is_cancelled = true;
     } else if (body.action === "ship") {
       this.item(deal).status!.shipped = true;
+    } else if (body.action === "receive" || body.action === "accept") {
+      this.item(deal).status![`${body.action === "receive" ? "receive" : "accepte"}d`] = true;
     } else {
       this.reject(id!);
     }
@@ -131,6 +150,12 @@ export class FakeEscrowCom {
   pay(ref: string) {
     this.open(ref);
     for (const s of this.item(this.deals.get(ref)!).schedule) s.status = { payment_sent: true, payment_received: true, secured: true };
+  }
+
+  ask(ref: string, ...from: string[]) {
+    const open = this.wanted.get(ref) ?? [];
+    for (const requested_from of from) open.push({ document_id: this.nextDocument++, document_type: "Party's Written Agreement", requested_from });
+    this.wanted.set(ref, open);
   }
 
   set(ref: string, status: Record<string, boolean>) {

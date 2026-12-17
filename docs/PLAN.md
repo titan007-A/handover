@@ -56,6 +56,9 @@ awaiting_payment ─pay─► funded ─seller starts─► transferring ─sell
   company holds the money and pays the seller. Such an order becomes paid, complete or refunded
   only after we have read that state back from its API; its webhooks are unsigned, so they only
   tell us which deal to read.
+- Escrow.com also wants a written agreement from both sides of a social account sale. Both sign
+  it in the deal room, we make one PDF and hand it in for each of them
+  (`escrow/agreement.ts`). A copy they turn down comes back as a new request: both sign again.
 - Webhooks from Stripe and Razorpay are verified (signature), idempotent (unique event id) and
   the only thing that can move their orders to `funded`.
 - Login details for the account are stored encrypted (AES-256-GCM) and only the buyer of a

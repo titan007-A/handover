@@ -7,6 +7,7 @@ import { Thread } from "@/components/chat/Thread";
 import { Badge, Panel } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { conversationFor } from "@/lib/deals/chat";
+import { agreementFor } from "@/lib/escrow/agreement";
 import { heldElsewhere } from "@/lib/escrow/orders";
 import { formatUsd } from "@/lib/money";
 import { DecideDispute } from "./DecideDispute";
@@ -27,6 +28,7 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
   const events = await db.select().from(orderEvents).where(eq(orderEvents.orderId, order.id)).orderBy(asc(orderEvents.createdAt));
   const paid = await db.select().from(payments).where(eq(payments.orderId, order.id));
   const convo = await conversationFor(order.listingId, order.buyerId);
+  const agreement = await agreementFor(order.id);
 
   return (
     <div className={`wrap ${a.page}`}>
@@ -50,6 +52,16 @@ export default async function AdminOrder({ params }: { params: Promise<{ id: str
               <dt>Seller gets</dt><dd>{formatUsd(order.sellerNetCents)}</dd>
               <dt>Payments</dt>
               <dd>{paid.map((p) => `${p.provider} ${p.providerRef} ${p.status}`).join("; ") || "—"}</dd>
+              {agreement && (
+                <>
+                  <dt>Agreement</dt>
+                  <dd>
+                    version {agreement.version} · buyer {agreement.buyerSignature?.name ?? "not signed"} · seller {agreement.sellerSignature?.name ?? "not signed"} · handed in {agreement.sent.filter((d) => d.version === agreement.version).length} of 2
+                    {agreement.wanted.length > 0 && ` · Escrow.com waits for: ${agreement.wanted.map((w) => `${w.type} (${w.from})`).join(", ")}`}
+                    {agreement.buyerSignature && agreement.sellerSignature && <> · <a href={`/orders/${order.publicId}/agreement`} target="_blank">PDF</a></>}
+                  </dd>
+                </>
+              )}
             </dl>
           </Panel>
           {dispute && (

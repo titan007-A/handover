@@ -14,7 +14,8 @@ const security = [
 const config: NextConfig = {
   poweredByHeader: false,
   agentRules: false,
-  serverExternalPackages: ["@node-rs/argon2", "sharp"],
+  serverExternalPackages: ["@node-rs/argon2", "sharp", "pdfkit"],
+  outputFileTracingIncludes: { "/*": ["./src/assets/fonts/*.ttf"] },
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
     agentUpgrade: false,

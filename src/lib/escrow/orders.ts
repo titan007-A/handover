@@ -115,7 +115,7 @@ export async function beginHeldCheckout(orderId: string, providerRef: string) {
     await log(tx, orderId, order.buyerId, "checkout_opened");
     tell(order.sellerId, {
       title: "The buyer is paying through Escrow.com",
-      body: "Escrow.com holds the money and pays you directly. Sign in there with the email of your Handover account, fill in your details and choose your bank account. The payment only clears once you have.",
+      body: "Escrow.com holds the money and pays you directly. Sign in there with the email of your Handover account, fill in your details and choose your bank account. The payment only clears once you have. Then sign the sale agreement in your deal room.",
       href: orderLink(order),
       email: true,
     });

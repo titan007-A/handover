@@ -8,13 +8,16 @@ import { Thread } from "@/components/chat/Thread";
 import { Badge, Notice, Panel } from "@/components/ui";
 import { requireUser } from "@/lib/auth/session";
 import { conversationFor } from "@/lib/deals/chat";
+import { agreementFor, isAgreement, termsOf } from "@/lib/escrow/agreement";
 import { heldPayment, refreshDeal } from "@/lib/escrow/held";
 import { ACTIVE, heldElsewhere, INSPECTION_H } from "@/lib/escrow/orders";
 import { maybeSweep } from "@/lib/escrow/sweeper";
 import { HANDOVER } from "@/lib/listings/handover";
+import { maskHandle } from "@/lib/listings/platforms";
 import { formatUsd } from "@/lib/money";
 import { providers } from "@/lib/payments";
 import { cancel, confirmAccount, handedOver, tickStep } from "./actions";
+import { Agreement } from "./Agreement";
 import { HeldDeal } from "./HeldDeal";
 import { ActionButton, DisputeForm, HandoverForm, PayButtons, ReviewForm, SealedBox } from "./parts";
 import s from "./order.module.css";
@@ -54,7 +57,13 @@ const EVENT_TEXT: Record<string, string> = {
   dispute_release: "Dispute decided: seller paid",
   dispute_split: "Dispute decided: split",
   late_payment_refunded: "Late payment returned",
+  agreement_signed: "Sale agreement signed",
+  agreement_sent: "Agreement handed in at Escrow.com",
+  agreement_rejected: "Escrow.com asked for a new agreement",
 };
+
+// reminders are for one person; the history is read by both
+const QUIET = /^agreement_asked/;
 
 const when = (d: Date | null) => (d ? d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
 
@@ -97,6 +106,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   if (!listing) notFound();
 
   const isBuyer = user.id === order.buyerId;
+  const agreement = held ? await agreementFor(order.id) : null;
+  const asks = (agreement?.wanted ?? []).filter((w) => w.from === (isBuyer ? "buyer" : "seller") && !isAgreement(w.type)).map((w) => w.type);
+  let terms = held ? (agreement?.terms ?? (await termsOf(order))) : null;
+  // the buyer sees which account it is once the payment is in
+  if (terms && isBuyer && !order.fundedAt && !listing.showHandle) terms = { ...terms, account: maskHandle(listing.handle) };
   const other = isBuyer ? seller!.username : buyer!.username;
   const steps = HANDOVER[listing.platform];
   const st = order.status;
@@ -152,7 +166,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             </ol>
           )}
 
-          {held && ACTIVE.includes(st) && <HeldDeal id={order.publicId} deal={deal} isBuyer={isBuyer} status={st} />}
+          {held && ACTIVE.includes(st) && <HeldDeal id={order.publicId} deal={deal} isBuyer={isBuyer} status={st} asks={asks} />}
+          {terms && (ACTIVE.includes(st) || (agreement?.buyerSignature && agreement.sellerSignature)) && (
+            <Agreement id={order.publicId} row={agreement} terms={terms} isBuyer={isBuyer} canDownload={Boolean(order.fundedAt)} />
+          )}
 
           {st === "awaiting_payment" && (
             <Panel title={isBuyer ? "Pay into escrow" : "Waiting for the buyer"}>
@@ -234,10 +251,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                     {isBuyer ? `Confirm within ${hoursLeft(order.inspectionEndsAt)}.` : `The buyer has ${hoursLeft(order.inspectionEndsAt)} to check and confirm.`} After that the payment is released automatically.
                   </p>
                 )}
-                {isBuyer && held ? (
-                  <p>Once the account is yours, accept it on Escrow.com. That is what pays the seller, so check everything first.</p>
-                ) : isBuyer ? (
-                  <ActionButton action={confirmAccount.bind(null, order.publicId)} label="I have the account: release the payment" confirm="Release the payment to the seller? This can't be undone." variant="primary" />
+                {isBuyer ? (
+                  (!held || st === "inspecting") && (
+                    <ActionButton action={confirmAccount.bind(null, order.publicId)} label="I have the account: release the payment" confirm="Release the payment to the seller? This can't be undone." variant="primary" />
+                  )
                 ) : (
                   st === "transferring" && <ActionButton action={handedOver.bind(null, order.publicId)} label="I've handed it over" variant="primary" />
                 )}
@@ -298,7 +315,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
           </Panel>
           <Panel title="History">
             <ul className={s.events}>
-              {events.map((e) => (
+              {events.filter((e) => !QUIET.test(e.kind)).map((e) => (
                 <li key={e.id}>
                   <time dateTime={e.createdAt.toISOString()}>{when(e.createdAt)}</time>
                   {EVENT_TEXT[e.kind] ?? e.kind}

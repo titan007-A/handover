@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
-import { Button, Field, Notice, inputClass } from "@/components/ui";
+import { Button, Field, Notice, checkClass, errorClass, inputClass } from "@/components/ui";
 import type { FormState } from "@/lib/form";
 import type { Checkout } from "@/lib/payments/types";
 import {
@@ -12,6 +12,7 @@ import {
   replaceCredentials,
   revealCredentials,
   review,
+  sign,
   startPayment,
 } from "./actions";
 import s from "./order.module.css";
@@ -132,6 +133,22 @@ export function HandoverForm({ id, youtube, update }: { id: string; youtube: boo
       <Button type="submit" variant="primary" block busy={pending}>
         {pending ? "Saving…" : update ? "Update the details" : "Start the handover"}
       </Button>
+    </form>
+  );
+}
+
+export function SignForm({ id }: { id: string }) {
+  const [state, action, pending] = useActionState(sign.bind(null, id), {} as FormState);
+  return (
+    <form action={action} className={s.stack} noValidate>
+      {state.message && <Notice tone={state.ok ? "ok" : "err"}>{state.message}</Notice>}
+      <Field label="Your full name" name="name" autoComplete="name" maxLength={80} defaultValue={state.values?.name} error={state.errors?.name} hint="Exactly as on your ID. It goes on the agreement, which Escrow.com and the other side get to see." />
+      <label className={checkClass}>
+        <input type="checkbox" name="agree" />
+        <span>I have read the agreement and sign it electronically.</span>
+      </label>
+      {state.errors?.agree && <span className={errorClass}>{state.errors.agree}</span>}
+      <Button type="submit" variant="primary" block busy={pending}>{pending ? "Signing…" : "Sign the agreement"}</Button>
     </form>
   );
 }
