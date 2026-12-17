@@ -14,7 +14,7 @@ function Message({ state }: { state: FormState }) {
   return <Notice tone={state.ok ? "ok" : "err"}>{state.message}</Notice>;
 }
 
-export function SignUpForm() {
+export function SignUpForm({ next = "/account" }: { next?: string }) {
   const [state, action, pending] = useActionState(signUp, empty);
   const v = state.values ?? {};
 
@@ -30,7 +30,7 @@ export function SignUpForm() {
             </a>
           </Notice>
         )}
-        <Link href="/account">Go to your account →</Link>
+        {next.startsWith("/create") ? <Link href={next}>Go on with your video →</Link> : <Link href="/account">Go to your account →</Link>}
       </>
     );
   }
@@ -38,6 +38,7 @@ export function SignUpForm() {
   return (
     <form action={action} className={s.form} noValidate>
       <Message state={state} />
+      <input type="hidden" name="next" value={next} />
       <Field label="Email" name="email" type="email" autoComplete="email" required defaultValue={v.email} error={state.errors?.email} />
       <Field
         label="Username"

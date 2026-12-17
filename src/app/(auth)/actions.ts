@@ -27,6 +27,7 @@ const signUpSchema = z.object({
     .regex(/^[a-z0-9_]{3,24}$/, "3–24 characters: letters, numbers and _ only."),
   password: z.string(),
   terms: z.literal("on", { message: "You need to accept the terms to continue." }),
+  next: z.string().optional(),
 });
 
 const RESERVED = new Set(["admin", "handover", "support", "help", "escrow", "system", "root", "staff"]);
@@ -67,7 +68,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   await startSession(user.id, { secondFactorDone: true });
 
   if (isSandbox()) return { ok: true, link: url, message: "Account created." };
-  redirect("/account?welcome=1");
+  redirect(safeNext(data.next, "/account?welcome=1"));
 }
 
 const signInSchema = z.object({ email, password: z.string().min(1, "Enter your password.").max(200), next: z.string().optional() });

@@ -1,7 +1,7 @@
 import { count, eq, inArray, sql } from "drizzle-orm";
 import Link from "next/link";
 import { db } from "@/db";
-import { ledger, listings, orders, payments, payouts, reports, users } from "@/db/schema";
+import { creations, ledger, listings, orders, payments, payouts, reports, users } from "@/db/schema";
 import { Notice } from "@/components/ui";
 import { requireAdmin } from "@/lib/auth/session";
 import { feeWaiting } from "@/lib/escrow/held";
@@ -14,7 +14,7 @@ export const metadata = { title: "Admin" };
 export default async function AdminHome() {
   await requireAdmin();
   const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
-  const [queue, active, disputed, payoutsDue, openReports, members, feesWaiting] = await Promise.all([
+  const [queue, active, disputed, payoutsDue, openReports, members, feesWaiting, videos] = await Promise.all([
     n(db.select({ n: count() }).from(listings).where(eq(listings.status, "pending"))),
     n(db.select({ n: count() }).from(orders).where(inArray(orders.status, ACTIVE))),
     n(db.select({ n: count() }).from(orders).where(eq(orders.status, "disputed"))),
@@ -22,6 +22,7 @@ export default async function AdminHome() {
     n(db.select({ n: count() }).from(reports).where(eq(reports.status, "open"))),
     n(db.select({ n: count() }).from(users)),
     n(db.select({ n: count() }).from(payments).where(feeWaiting)),
+    n(db.select({ n: count() }).from(creations)),
   ]);
   const balances = await db
     .select({ account: ledger.account, total: sql<string>`sum(${ledger.amountCents})` })
@@ -37,6 +38,7 @@ export default async function AdminHome() {
     ["Open reports", openReports, "/admin/reports"],
     ["Active orders", active, "/admin/orders"],
     ["Members", members, "/admin/users"],
+    ["Videos made", videos, "/admin/videos"],
     ["Held in escrow", formatUsd(balance("escrow")), "/admin/orders"],
     ["Fees earned", formatUsd(balance("fees")), "/admin/audit"],
   ];

@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/session";
 import { walletBalance } from "@/lib/escrow/ledger";
 import { ACTIVE } from "@/lib/escrow/orders";
 import { formatUsd } from "@/lib/money";
+import { creationsOf } from "@/lib/studio/creations";
 import { ResendButton } from "./ResendButton";
 import s from "./account.module.css";
 
@@ -25,7 +26,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const user = await requireUser("/account");
   const { verify } = await searchParams;
 
-  const [[activeOrders], [openOffers], [live], balance, feed] = await Promise.all([
+  const [[activeOrders], [openOffers], [live], balance, feed, videos] = await Promise.all([
     db.select({ n: count() }).from(orders).where(and(or(eq(orders.buyerId, user.id), eq(orders.sellerId, user.id)), inArray(orders.status, ACTIVE))),
     db
       .select({ n: count() })
@@ -35,6 +36,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     db.select({ n: count() }).from(listings).where(and(eq(listings.sellerId, user.id), eq(listings.status, "live"))),
     walletBalance(user.id),
     db.select().from(notifications).where(eq(notifications.userId, user.id)).orderBy(desc(notifications.createdAt)).limit(30),
+    creationsOf(user.id, 1),
   ]);
 
   after(() =>
@@ -76,6 +78,12 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           <b>{formatUsd(balance)}</b>
         </Link>
       </div>
+
+      {videos.length > 0 && (
+        <p>
+          <Link href="/create/videos">Your videos</Link> are in the Create part of the site.
+        </p>
+      )}
 
       <section className={s.section}>
         <h2>Updates</h2>

@@ -32,6 +32,12 @@
   --sapphire: #0b2c66;
   --sapphire-lit: #2562b8;
 
+  /* and one for making videos */
+  --amethyst: #33165f;
+  --amethyst-lit: #7a3cc4;
+  --amethyst-wash: #f0e9fa;
+  --amethyst-ink: #5b2a9d;
+
   --font-sans: var(--font-hanken), system-ui, sans-serif;
   --font-display: var(--font-bodoni), "Bodoni MT", Georgia, serif;
   /* Bodoni thins out as it grows; figures and small titles use a sturdier cut */

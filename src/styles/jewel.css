@@ -33,6 +33,11 @@
   --lit: var(--sapphire-lit);
 }
 
+.jewel[data-stone="create"] {
+  --dark: var(--amethyst);
+  --lit: var(--amethyst-lit);
+}
+
 .jewel .kicker {
   color: var(--champagne);
 }
