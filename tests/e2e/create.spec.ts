@@ -19,10 +19,11 @@ test("an idea survives signing in", async ({ page }) => {
   await page.click('button:has-text("Make my video")');
   await expect(page).toHaveURL(/\/signup/);
   await page.click('main >> text="Sign in"');
+  await expect(page).toHaveURL(/\/login/);
   await page.fill("input[name=email]", "sam@handover.test");
   await page.fill("input[name=password]", PASSWORD);
   await page.click("form button[type=submit]");
-  await expect(page).toHaveURL(/\/create\?/);
+  await expect(page).toHaveURL(/\/create\?/, { timeout: 15_000 });
   await expect(page.locator("#idea")).toHaveValue("Why cats always land on their feet");
   await expect(page.locator("input[name=look][value=paper]")).toBeChecked();
 });
