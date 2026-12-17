@@ -66,7 +66,7 @@ export function HeldDeal({ id, deal, isBuyer, status, asks }: Props) {
         )}
         <p className="muted">
           Escrow.com holds the money, not Handover. It pays the seller when the buyer accepts, or {CHECK_DAYS} days after the buyer marks the account as received.
-          {me && me.feeCents > 0 && ` Its own fee, ${formatUsd(me.feeCents)}, is paid by you.`}
+          {me && me.feeCents > 0 && ` You pay ${formatUsd(me.feeCents)} of its own fee.`}
         </p>
         <ActionButton action={checkEscrowCom.bind(null, id)} label="Check for updates" />
       </div>
