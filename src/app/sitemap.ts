@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .where(eq(listings.status, "live"))
     .orderBy(desc(listings.updatedAt))
     .limit(5000);
-  const pages = ["", "/browse", ...PLATFORMS.map((p) => `/${p}`), "/how-it-works", "/fees", "/help", "/terms", "/privacy"];
+  const pages = ["", "/create", "/market", "/browse", ...PLATFORMS.map((p) => `/${p}`), "/how-it-works", "/fees", "/help", "/terms", "/privacy"];
   return [
     ...pages.map((path) => ({ url: `${base}${path}`, changeFrequency: "daily" as const })),
     ...live.map((l) => ({ url: `${base}/listing/${l.publicId}`, lastModified: l.updatedAt })),

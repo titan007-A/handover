@@ -1,0 +1,332 @@
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  min-height: calc(100dvh - var(--header) - 34px);
+  padding-block: var(--s5) var(--s6);
+}
+
+.start h1 {
+  font-size: clamp(1.75rem, 4.6vw, 3.3rem);
+}
+
+.doors {
+  flex: 1;
+  display: grid;
+  gap: var(--s4);
+}
+
+.start > *,
+.door {
+  animation: rise 0.8s var(--ease) backwards;
+}
+
+.door {
+  animation-delay: 0.08s;
+}
+
+.door + .door {
+  animation-delay: 0.18s;
+}
+
+/* hold the entrance until the opening screen lifts */
+[data-intro] + .start > * {
+  animation-delay: 1.95s;
+}
+
+[data-intro] + .start .door {
+  animation-delay: 2.05s;
+}
+
+.door {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+  min-height: 250px;
+  border-radius: 28px;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.35s var(--ease);
+}
+
+.door:hover {
+  box-shadow: var(--shadow-lift);
+}
+
+.door:focus-visible {
+  outline-color: var(--brand);
+  border-radius: 28px;
+}
+
+.text {
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--s3);
+  max-width: 62%;
+  padding: var(--s5);
+}
+
+.text h2 {
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
+}
+
+.text p {
+  font-size: 0.97rem;
+  line-height: 1.5;
+}
+
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: var(--s1);
+  padding: 0 18px;
+  border-radius: 99px;
+  background: var(--champagne);
+  color: var(--night);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.go svg {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transition: translate 0.35s var(--ease);
+}
+
+.door:hover .go svg {
+  translate: 4px 0;
+}
+
+/* three phones, and three listings, fanned out like a hand of cards */
+.phones,
+.cards {
+  position: absolute;
+  right: -34px;
+  bottom: -46px;
+  width: 190px;
+  height: 260px;
+}
+
+.phones > div,
+.cards > div {
+  --turn: -10deg;
+  --x: -46%;
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  rotate: var(--turn);
+  transform: translateX(var(--x));
+  transition: transform 0.6s var(--ease);
+}
+
+.phones > :nth-child(2),
+.cards > :nth-child(2) {
+  --turn: 0deg;
+  --x: 0%;
+  z-index: 1;
+  top: -22px;
+}
+
+.phones > :nth-child(3),
+.cards > :nth-child(3) {
+  --turn: 10deg;
+  --x: 46%;
+}
+
+.door:hover .phones > div,
+.door:hover .cards > div {
+  transform: translateX(calc(var(--x) * 1.16)) translateY(-10px);
+}
+
+.phones > div {
+  width: 118px;
+  aspect-ratio: 9 / 16;
+  overflow: hidden;
+  border: 3px solid rgb(255 255 255 / 0.9);
+  border-radius: 18px;
+  background: var(--night);
+  box-shadow: 0 24px 44px -18px rgb(0 0 0 / 0.6);
+}
+
+.phones video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rosette {
+  position: absolute;
+  right: -160px;
+  bottom: -220px;
+  width: 620px;
+  max-width: none;
+  opacity: 0.4;
+}
+
+.cards > div {
+  display: grid;
+  width: 128px;
+  overflow: hidden;
+  padding-bottom: 14px;
+  border-radius: 16px;
+  background: var(--white);
+  color: var(--ink-2);
+  font-size: 0.78rem;
+  box-shadow: 0 24px 44px -18px rgb(0 0 0 / 0.6);
+}
+
+.cards > div > * {
+  padding-inline: 12px;
+}
+
+.band {
+  padding-block: 8px;
+  font-weight: 600;
+}
+
+.cards b {
+  margin-top: 12px;
+  font: 600 1.6rem/1 var(--font-display);
+  font-variation-settings: var(--sturdy);
+  color: var(--ink);
+}
+
+.cards em {
+  margin-top: 12px;
+  font-style: normal;
+  font-weight: 650;
+  font-size: 0.95rem;
+  color: var(--brand);
+}
+
+/* a narrow box has room for two, clear of the words */
+@media (max-width: 559px) {
+  .phones,
+  .cards {
+    right: -66px;
+    bottom: -36px;
+  }
+
+  .phones > div {
+    width: 106px;
+  }
+
+  .cards > div {
+    width: 116px;
+  }
+
+  .phones > :nth-child(1),
+  .cards > :nth-child(1) {
+    --x: -34%;
+    top: 34px;
+  }
+
+  .phones > :nth-child(2),
+  .cards > :nth-child(2) {
+    --turn: 6deg;
+  }
+
+  .phones > :nth-child(3),
+  .cards > :nth-child(3) {
+    display: none;
+  }
+}
+
+@media (min-width: 560px) and (max-width: 859px) {
+  .phones,
+  .cards {
+    right: 30px;
+  }
+}
+
+@media (min-width: 860px) {
+  .start {
+    gap: var(--s6);
+    padding-block: var(--s7);
+  }
+
+  .doors {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s5);
+  }
+
+  .door {
+    min-height: clamp(470px, calc(100dvh - 330px), 600px);
+  }
+
+  .text {
+    max-width: 440px;
+    padding: var(--s6);
+    gap: var(--s4);
+  }
+
+  .text p {
+    font-size: 1.08rem;
+    line-height: 1.6;
+  }
+
+  .phones,
+  .cards {
+    right: 50%;
+    bottom: -58px;
+    width: 0;
+    height: 350px;
+  }
+
+  .phones > div {
+    width: 182px;
+    border-width: 4px;
+    border-radius: 26px;
+  }
+
+  .phones > :nth-child(1) {
+    --x: -82%;
+  }
+
+  .phones > :nth-child(3) {
+    --x: 82%;
+  }
+
+  .cards {
+    height: 310px;
+  }
+
+  .cards > div {
+    width: 186px;
+    padding-bottom: 22px;
+    border-radius: 22px;
+    font-size: 0.95rem;
+  }
+
+  .cards > :nth-child(1) {
+    --x: -74%;
+  }
+
+  .cards > :nth-child(3) {
+    --x: 74%;
+  }
+
+  .cards > div > * {
+    padding-inline: 18px;
+  }
+
+  .cards b {
+    margin-top: 20px;
+    font-size: 2.5rem;
+  }
+
+  .cards em {
+    margin-top: 24px;
+    font-size: 1.2rem;
+  }
+}

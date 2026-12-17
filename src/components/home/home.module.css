@@ -67,12 +67,6 @@
   animation-delay: 0.3s;
 }
 
-/* hold the entrance until the opening screen lifts */
-[data-intro] + .hero .heroText > *,
-[data-intro] + .hero .ticket {
-  animation-delay: 1.95s;
-}
-
 .heroText :global(.kicker) {
   color: var(--champagne);
 }

@@ -11,7 +11,14 @@ export function Footer() {
             <span className={s.footLogo}>
               <LogoMark /> Handover
             </span>
-            <p>Buy and sell creator accounts with the money held in escrow until the account is yours.</p>
+            <p>Make animated videos, and buy or sell creator accounts with the money held in escrow.</p>
+          </div>
+          <div>
+            <h2>Create</h2>
+            <ul>
+              <li><Link href="/create">Make a video</Link></li>
+              <li><Link href="/create/videos">Your videos</Link></li>
+            </ul>
           </div>
           <div>
             <h2>Market</h2>
@@ -19,6 +26,7 @@ export function Footer() {
               <li><Link href="/instagram">Instagram</Link></li>
               <li><Link href="/youtube">YouTube</Link></li>
               <li><Link href="/tiktok">TikTok</Link></li>
+              <li><Link href="/market">Marketplace</Link></li>
               <li><Link href="/browse">All listings</Link></li>
             </ul>
           </div>

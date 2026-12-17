@@ -60,11 +60,53 @@
   rotate: -90deg;
 }
 
+.switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--hair);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.switch a {
+  padding: 7px 13px;
+  border-radius: 9px;
+  color: var(--ink-2);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+  transition:
+    background-color 0.25s,
+    color 0.2s;
+}
+
+.switch a:hover {
+  color: var(--ink);
+}
+
+.switch [aria-current] {
+  color: var(--white);
+  background: var(--brand);
+}
+
+.switch [aria-current][data-part="create"] {
+  background: var(--amethyst-ink);
+}
+
+/* on a phone the mark alone is enough next to the switch */
+@media (max-width: 519px) {
+  .logo:has(+ .switch) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
 .nav {
   display: none;
   align-items: center;
   gap: var(--s1);
-  margin-left: var(--s5);
+  margin-left: var(--s2);
 }
 
 .nav a {
@@ -88,7 +130,8 @@
   transition: scale 0.4s var(--ease);
 }
 
-.nav a:hover::after {
+.nav a:hover::after,
+.nav [aria-current]::after {
   scale: 1 1;
   transform-origin: left;
 }
@@ -351,7 +394,7 @@
 
 @media (min-width: 820px) {
   .cols {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
   }
 
   .brandCol {

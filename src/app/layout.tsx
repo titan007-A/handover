@@ -15,9 +15,9 @@ const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--font-hanken", d
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
-  title: { default: "Handover: buy and sell Instagram, YouTube and TikTok accounts", template: "%s · Handover" },
+  title: { default: "Handover: make videos, buy and sell creator accounts", template: "%s · Handover" },
   description:
-    "A marketplace for creator accounts. Ownership checked before listing, payment held in escrow until the account is yours.",
+    "Turn an idea into a finished animated video, or buy and sell Instagram, YouTube and TikTok accounts with the money held in escrow.",
   openGraph: { siteName: "Handover", type: "website" },
 };
 
