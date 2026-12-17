@@ -3,9 +3,21 @@ import { Doc } from "@/components/doc/Doc";
 import s from "@/components/doc/doc.module.css";
 import { Support } from "@/components/doc/Support";
 
-export const metadata = { title: "Help", description: "Answers to common questions about buying and selling accounts on Handover." };
+export const metadata = { title: "Help", description: "Answers to common questions about making videos, and buying and selling accounts, on Handover." };
 
 const FAQ: [string, React.ReactNode][] = [
+  [
+    "How does making a video work?",
+    <>Write one line about what you want to show on the <Link href="/create">Create page</Link> and pick a look. A computer writes the script, records the voice and draws it. You watch the result, change anything you like, and download an MP4 for Reels, Shorts or TikTok.</>,
+  ],
+  [
+    "Can I post and earn from the videos I make?",
+    <>Yes, they are yours to use. Read the script before you post: a computer wrote it and it can get facts wrong. Each video shows where its facts came from.</>,
+  ],
+  [
+    "My video is waiting for the studio. What now?",
+    <>Nothing. All videos are made on one studio, in turn. Your idea is saved, starts by itself, and you get a message when the video is ready.</>,
+  ],
   [
     "How do I know the seller really owns the account?",
     <>Before a listing goes live the seller puts a code in the bio or channel description and a person checks it. Listings that passed show “Ownership checked”. You also check the account yourself in the deal room before the seller is paid.</>,

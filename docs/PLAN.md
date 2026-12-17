@@ -183,3 +183,36 @@ Instagram, TikTok and YouTube terms do not allow selling accounts. Marketplaces 
 operate anyway, but the platforms can disable a sold account. The terms page says so, the
 listing form asks the seller to confirm they own the account, and the escrow protects the
 buyer only up to the handover.
+
+## 9. Create: the video half
+
+The start page (`/`) has two boxes, Create and Market. What used to be the home page is now
+`/market`. The header has a switch between the two, and each has its own links.
+
+One page, one question: what is your video about? Everything else has a default. A look is
+picked by watching it, not by reading its name. Voice, length, type and painted pictures sit
+behind "More choices".
+
+| Step | What happens |
+|---|---|
+| Idea | Anyone can fill in the form. Pressing the button asks for an account and brings the idea back afterwards. |
+| Making | The idea is saved in `creations`, then sent to the studio. The page shows the step it is on and can be closed. |
+| Ready | The preview is drawn live in the browser by the same player the studio films, so what you see is what you get. |
+| Changing | In plain words, or look, voice, pictures and every line on their own. One step back at any time. |
+| File | Filmed on request. A file belongs to the version it was made from: change the video and the button says "Get the video" again. |
+
+How it stays safe:
+
+- The browser never talks to the studio. Every request goes through our server, which checks
+  whose video it is. The studio's address, account and cookies stay here.
+- The player runs in a frame with its own, stricter policy. No other page can be framed.
+- Three videos a day each, 25 a day for everyone, counted under a lock. Changes and files
+  have daily limits too.
+- A deleted video is deleted at the studio as well, by the timers if the studio was off.
+
+Left out for now:
+
+- **PENDING: daily autopilot and posting straight to Instagram.** Both hang on accounts inside
+  the studio. They need an Instagram login per Handover user first.
+- **Song stories and singer edits.** They download other people's songs, which is not something
+  a public site should offer.

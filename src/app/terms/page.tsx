@@ -6,7 +6,7 @@ export const metadata = { title: "Terms" };
 
 export default function TermsPage() {
   return (
-    <Doc kicker="Legal" title="Terms of use" updated="15 December 2026" intro="These terms are the agreement between you and Handover when you use the site. They are written to be read; please do.">
+    <Doc kicker="Legal" title="Terms of use" updated="17 December 2026" intro="These terms are the agreement between you and Handover when you use the site. They are written to be read; please do.">
       <section className={s.callout}>
         <h2>The platform risk</h2>
         <p>
@@ -23,6 +23,7 @@ export default function TermsPage() {
           the buyer confirms the handover or the check window ends, or we decide a dispute. We are not the seller of any account and we do not own the
           accounts listed.
         </p>
+        <p>The site also has a tool for making animated videos, which works without buying or selling anything.</p>
       </section>
 
       <section>
@@ -83,7 +84,17 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>8. What we are not responsible for</h2>
+        <h2>8. Making videos</h2>
+        <ul>
+          <li>The videos you make are yours to post and earn from. The same idea can give someone else a similar video.</li>
+          <li>A computer writes the scripts. They can be wrong, so check what matters before you post. What you publish is your responsibility.</li>
+          <li>Do not make videos that are hateful, sexual, deceptive about real people, or against the law. We may delete such videos and close the account.</li>
+          <li>There is a daily limit, and the studio is not always on. Keep your own copy of a finished video.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>9. What we are not responsible for</h2>
         <p>
           To the extent the law allows, Handover is not liable for what a platform does to an account, for losses after a deal is completed, or for
           indirect losses. Our total liability for a deal is limited to the fees we earned on it.
@@ -91,7 +102,7 @@ export default function TermsPage() {
       </section>
 
       <section>
-        <h2>9. Changes</h2>
+        <h2>10. Changes</h2>
         <p>We may change these terms. We will show the date of the last change at the top and email you about significant changes. Using Handover after a change means you accept it.</p>
       </section>
     </Doc>
