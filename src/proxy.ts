@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
     "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
     "font-src 'self'",
     "connect-src 'self' https://*.razorpay.com",
-    "frame-src https://api.razorpay.com https://checkout.razorpay.com",
+    "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
@@ -34,7 +34,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api/webhooks|_next/static|_next/image|media|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)",
+      source: "/((?!api/webhooks|api/create/files|looks|voices|_next/static|_next/image|media|favicon.ico|icon.svg|robots.txt|sitemap.xml).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

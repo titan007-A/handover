@@ -4,6 +4,8 @@ import { auditLog, emailTokens, rateLimits, sessions, vault } from "@/db/schema"
 import { expireOffers } from "@/lib/deals/offers";
 import { refreshSearchWords } from "@/lib/listings/queries";
 import { hit } from "@/lib/rate-limit";
+import { studioSet } from "@/lib/studio/client";
+import { followVideos } from "@/lib/studio/creations";
 import { sweepHeld } from "./held";
 import { sweep } from "./orders";
 
@@ -13,6 +15,7 @@ export async function runTimers() {
   const orderResult = { ...(await sweep()), ...(await sweepHeld()) };
   const expiredOffers = await expireOffers();
   await refreshSearchWords();
+  if (studioSet()) await followVideos();
 
   // login details are not kept once a deal is closed for a week
   await db.delete(vault).where(

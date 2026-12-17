@@ -13,6 +13,8 @@ export const LIMITS = {
   listing: { limit: 10, windowSec: 24 * 60 * 60 },
   search: { limit: 120, windowSec: 60 },
   upload: { limit: 40, windowSec: 60 * 60 },
+  videoChange: { limit: 40, windowSec: 24 * 60 * 60 },
+  videoSave: { limit: 12, windowSec: 24 * 60 * 60 },
   twoFactor: { limit: 6, windowSec: 10 * 60 },
 } satisfies Record<string, Limit>;
 

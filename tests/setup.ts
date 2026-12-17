@@ -9,3 +9,6 @@ process.env.PAYMENTS_MODE = "sandbox";
 process.env.RESEND_API_KEY = "";
 process.env.ESCROW_EMAIL = "broker@handover.test";
 process.env.ESCROW_API_KEY = "test-key";
+process.env.STUDIO_URL = "http://studio.test";
+process.env.STUDIO_USER = "handover";
+process.env.STUDIO_PASSWORD = "studio-password";

@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import type { Sent, Signature, Terms } from "@/lib/escrow/agreement";
 import type { Deal, WantedDocument } from "@/lib/payments/escrowcom";
+import type { Brief } from "@/lib/studio/brief";
 
 const citext = customType<{ data: string }>({ dataType: () => "citext" });
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
@@ -439,4 +440,31 @@ export const auditLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("audit_log_created_idx").on(t.createdAt)],
+);
+
+export const CREATION_STATUS = ["waiting", "working", "ready", "failed"] as const;
+
+// An animated video someone asked for. The studio holds the script and the files; this row says
+// whose it is and where it stood when we last looked.
+export const creations = pgTable(
+  "creations",
+  {
+    id: id(),
+    publicId: text("public_id").notNull().unique(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    // empty until the studio has taken it
+    studioId: text("studio_id").unique(),
+    brief: jsonb("brief").$type<Brief>().notNull(),
+    status: text("status", { enum: CREATION_STATUS }).notNull().default("waiting"),
+    title: text("title").notNull(),
+    durationSec: integer("duration_sec"),
+    // the finished file, and the version of the video it was made from
+    videoId: integer("video_id"),
+    fileOf: text("file_of"),
+    triedAt: ts("tried_at"),
+    deletedAt: ts("deleted_at"),
+    createdAt: createdAt(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("creations_user_idx").on(t.userId, t.createdAt)],
 );
